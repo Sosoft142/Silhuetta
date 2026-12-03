@@ -944,7 +944,6 @@ body{font-size:15px;line-height:1.55;background:#fcfafd}
 /* Form spacing follows the available card width on mobile and desktop. */
 #settingsForm,#measurementScheduleForm,#measurementCalendarForm{display:grid;gap:16px}
 #measurementCalendarForm .field{min-width:0}
-#measurementScheduleForm .field[hidden]{display:none!important}
 #measurementCalendarForm input{width:100%;min-width:0}
 #measurementCalendarForm button:disabled{opacity:.6;cursor:default;box-shadow:none}
 .settings-summary .small-muted{min-width:0;line-height:1.6}
@@ -1040,6 +1039,9 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
  #main details::details-content{transition:none!important}
 }
 </style>
+<style id="measurement-routine-layout">
+#measurementScheduleForm .field[hidden]{display:none!important}
+</style>
 <style id="navigation-layout">
 /* Shared control geometry; the palette and motion preferences remain inherited. */
 .page-head,.card-head{flex-wrap:wrap}
@@ -1097,7 +1099,7 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
  .page-head .toolbar-flex .btn{max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="./appearance.css?v=2.9.27" />
+<link rel="stylesheet" href="./appearance.css?v=2.9.28" />
 </head>
 <body>
 <div class="app">
@@ -1132,12 +1134,12 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
 </div>
 
 <input type="file" id="importFile" accept=".json,.csv,text/csv,application/json" hidden />
-<script src="./appearance.js?v=2.9.27"></script>
+<script src="./appearance.js?v=2.9.28"></script>
 <script src="./navigation.js"></script>
 <script>
 (()=>{'use strict';
 const Appearance=window.SilhuettaAppearance;
-const APP_VERSION='2.9.27';
+const APP_VERSION='2.9.28';
 const STORAGE_KEY='silhueta.app.v1', VERSION=7;
 const QUICK_METRIC_PREF_KEY='silhueta.ui.quickMetric';
 const MEASUREMENT_REMINDER_TIME_KEY='silhueta.ui.measurementReminderTime';

@@ -1,10 +1,10 @@
-# Silhuetta · versão 2.9.27 — clareza e agilidade no acompanhamento
+# Silhuetta · versão 2.9.28 — clareza e agilidade no acompanhamento
 
 Aplicativo web instalável (PWA) para acompanhar medidas corporais, composição corporal, nutrição e evolução.
 
 Na versão 2.9.22, a guia acompanha o dedo enquanto você desliza horizontalmente. Ao soltar, a próxima guia entra ou a atual retorna, conforme a distância do gesto.
 
-A versão 2.9.27 permite uma rotina semanal, quinzenal (a cada 14 dias) ou mensal. Configure a frequência e o dia da semana ou a primeira data da rotina em Configurações. O contador e o modelo de lembrete do Google Agenda seguem a rotina salva, incluída no backup JSON e no Gist. Meses curtos usam o último dia disponível e depois retomam o dia escolhido. O diário de nutrição mantém seus períodos de 7 dias.
+A versão 2.9.28 permite uma rotina semanal, quinzenal (a cada 14 dias) ou mensal. Configure a frequência e o dia da semana ou a primeira data da rotina em Configurações. O contador e o modelo de lembrete do Google Agenda seguem a rotina salva, incluída no backup JSON e no Gist. Meses curtos usam o último dia disponível e depois retomam o dia escolhido. O diário de nutrição mantém seus períodos de 7 dias.
 
 A versão 2.9.26 faz a marca interna acompanhar a cor de destaque, com o mesmo desenho no cabeçalho e na barra lateral. A edição das cores preserva códigos incompletos ao mudar outro campo ou salvar a data do projeto. Restaurar os valores originais remove todos os ajustes de aparência. Os arquivos de aparência acompanham a versão publicada, inclusive no cache offline.
 
