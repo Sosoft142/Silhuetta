@@ -279,6 +279,49 @@ try{
   assert(await page.locator('#appearance-hex-accent').getAttribute('aria-invalid')==='true','Invalid code has no feedback');
   assert(JSON.stringify((await state(page)).preferences.appearance)===JSON.stringify(before),'Invalid code was stored');
  },{seed:filledState()});
+ for(const item of [
+  {name:'quinzenal',frequency:'fortnightly',anchor:'2026-01-31',clock:'2026-02-01T08:00:00-03:00',date:'14/02/2026',rrule:'RRULE:FREQ=DAILY;INTERVAL=14',stamp:'20260214T120000Z'},
+  {name:'mensal em fevereiro',frequency:'monthly',anchor:'2026-01-31',clock:'2026-02-01T08:00:00-03:00',date:'28/02/2026',rrule:'RRULE:FREQ=MONTHLY;BYMONTHDAY=31,-1;BYSETPOS=1',stamp:'20260228T120000Z'},
+  {name:'mensal retorna ao dia 31',frequency:'monthly',anchor:'2026-01-31',clock:'2026-03-01T08:00:00-03:00',date:'31/03/2026',rrule:'RRULE:FREQ=MONTHLY;BYMONTHDAY=31,-1;BYSETPOS=1',stamp:'20260331T120000Z'},
+  {name:'mensal em ano bissexto',frequency:'monthly',anchor:'2028-01-30',clock:'2028-02-01T08:00:00-03:00',date:'29/02/2028',rrule:'RRULE:FREQ=MONTHLY;BYMONTHDAY=30,-1;BYSETPOS=1',stamp:'20280229T120000Z'},
+  {name:'mensal após horário de hoje',frequency:'monthly',anchor:'2026-01-31',clock:'2026-02-28T12:00:00-03:00',date:'28/02/2026',rrule:'RRULE:FREQ=MONTHLY;BYMONTHDAY=31,-1;BYSETPOS=1',stamp:'20260331T120000Z'}
+ ])await run('Frequency: '+item.name,async({page,context})=>{
+  await go(page,'settings');await page.locator('#measurementFrequency').selectOption(item.frequency);
+  assert(await page.locator('#measurementWeekday').isHidden(),'Weekday should be hidden for date-based routines');
+  await page.locator('#measurementAnchor').fill(item.anchor);await page.locator('#measurementScheduleForm button').click();
+  await page.locator('.routine-settings').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));await snap(page,'390-routine-'+item.frequency);
+  const saved=await state(page);assert(saved.preferences.measurementFrequency===item.frequency&&saved.preferences.measurementAnchor===item.anchor,'Routine not saved');
+  await openCalendar(page);await page.locator('#measurementReminderTime').fill('09:00');
+  const url=await calendarTemplate(context,page);
+  assert(url.searchParams.get('recur')===item.rrule&&url.searchParams.get('dates').startsWith(item.stamp),'Wrong recurrence '+url.href);
+  await go(page,'dashboard');assert((await page.locator('#measurementScheduleDate').innerText()).includes(item.date),'Wrong next measurement date');
+  await go(page,'settings');await page.reload({waitUntil:'networkidle'});
+  assert(await page.locator('#measurementFrequency').inputValue()===item.frequency,'Reload lost routine');
+ },{clockTime:item.clock});
+ await run('Frequency: cloud restores frequency and date on a second device',async({page,context})=>{
+  await go(page,'settings');await page.locator('#measurementFrequency').selectOption('monthly');
+  await page.locator('#measurementAnchor').fill('2026-01-31');await page.locator('#measurementScheduleForm button').click();
+  const mock=await mockGist(context,emptyState());await startMockSync(page);await waitSyncSuccess(page);
+  const cloud=await decryptedFixture(mock.envelope);
+  assert(cloud.preferences.measurementFrequency==='monthly'&&cloud.preferences.measurementAnchor==='2026-01-31','Cloud backup omitted routine');
+  const other=await openPage();
+  try{await mockGist(other.context,cloud);await startMockSync(other.page);await waitSyncSuccess(other.page);await other.page.locator('.sync-close').click();await go(other.page,'settings');
+   assert(await other.page.locator('#measurementFrequency').inputValue()==='monthly'&&await other.page.locator('#measurementAnchor').inputValue()==='2026-01-31','Second device did not restore routine');
+  }finally{await other.context.close();}
+ });
+ await run('Frequency: JSON round trip and invalid routine rejection',async({page})=>{
+  const data=filledState();Object.assign(data.preferences,{measurementFrequency:'fortnightly',measurementAnchor:'2026-01-31'});
+  await page.setInputFiles('#importFile',{name:'routine.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({data}))});
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('silhueta.app.v1')).preferences.measurementFrequency==='fortnightly');
+  await go(page,'help');const pending=page.waitForEvent('download');await page.locator('[data-action="exportJSON"]:visible').click();const download=await pending,exported=JSON.parse(await readFile(await download.path(),'utf8'));
+  assert(exported.data.preferences.measurementFrequency==='fortnightly'&&exported.data.preferences.measurementAnchor==='2026-01-31','JSON export lost routine');
+  const before=JSON.stringify(await state(page));
+  for(const patch of [{measurementFrequency:'daily'},{measurementAnchor:'2026-02-30'}]){
+   Object.assign(data.preferences,{measurementFrequency:'fortnightly',measurementAnchor:'2026-01-31'},patch);
+   await page.setInputFiles('#importFile',{name:'invalid-routine.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({data}))});await page.waitForTimeout(100);
+   assert(JSON.stringify(await state(page))===before,'Invalid routine changed saved data');
+  }
+ },{acceptDialogs:true});
  const layoutWidths=[320,360,390,414,660,768,851,1024,1101,1440];
  for(const width of layoutWidths){
   await run('Layout normal and navigation '+width+'px',async({page,errors})=>{
@@ -367,7 +410,7 @@ try{
  await run('Google Calendar: missing day, invalid time and changed-day guard',async({page})=>{
   let popups=0;page.context().on('page',popup=>{popups++;popup.close();});await go(page,'settings');await openCalendar(page);assert(await page.locator('#measurementCalendarForm button').isDisabled()&&await page.locator('#measurementReminderTime').isDisabled(),'An unconfigured day enables calendar creation');
   await page.locator('#measurementWeekday').selectOption('5');await page.locator('#measurementScheduleForm button').click();await page.locator('#measurementReminderTime').fill('');await page.locator('#measurementCalendarForm button').click();assert(await page.locator('#measurementReminderTime').evaluate(el=>!el.validity.valid),'An empty time was accepted');
-  await page.locator('#measurementReminderTime').fill('09:00');await page.locator('#measurementWeekday').selectOption('1');await page.locator('#measurementCalendarForm button').click();assert((await page.locator('#toast').innerText()).includes('Salve o dia das medições')&&popups===0,'Unsaved day change opened an event for the wrong weekday');
+  await page.locator('#measurementReminderTime').fill('09:00');await page.locator('#measurementWeekday').selectOption('1');await page.locator('#measurementCalendarForm button').click();assert((await page.locator('#toast').innerText()).includes('Salve a rotina de medições')&&popups===0,'Unsaved day change opened an event for the wrong weekday');
   await page.locator('#measurementScheduleForm button').click();await page.context().setOffline(true);await page.locator('#measurementCalendarForm button').click();assert(popups===0&&(await page.locator('#toast').innerText()).includes('Conecte-se à internet'),'Offline calendar creation opened a broken external page');await page.context().setOffline(false);await page.locator('#measurementWeekday').selectOption('');await page.locator('#measurementScheduleForm button').click();assert(await page.locator('#measurementCalendarForm button').isDisabled(),'Removing the chosen day left calendar creation enabled');
  });
  await run('Google Calendar: a nonexistent daylight saving time is not silently changed',async({page})=>{
@@ -380,7 +423,7 @@ try{
   for(const key of ['profile','metricEntries','nutritionLogs'])assert(JSON.stringify(saved[key])===JSON.stringify(before[key]),'Saving a weekday changed '+key);
   assert(JSON.stringify(saved.preferences.favoriteMetrics)===JSON.stringify(before.preferences.favoriteMetrics),'Saving a weekday changed dashboard favorites');
   await snap(page,width+'-measurement-day-settings');await go(page,'dashboard');
-  assert((await page.locator('#measurementCountdown').innerText())==='Faltam 3 dias'&&(await page.locator('#measurementScheduleDate').innerText())==='Sexta-feira · 30/10/2026','Friday countdown or calendar date is wrong');
+  assert((await page.locator('#measurementCountdown').innerText())==='Faltam 3 dias'&&(await page.locator('#measurementScheduleDate').innerText())==='Semanal · Sexta-feira · 30/10/2026','Friday countdown or calendar date is wrong');
   await snap(page,width+'-measurement-countdown');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Countdown overflows the screen');
   await page.reload({waitUntil:'networkidle'});assert((await page.locator('#measurementCountdown').innerText())==='Faltam 3 dias','Countdown did not survive reopening');
   await page.locator('#measurementSchedule [data-view="settings"]').click();assert(await page.locator('#measurementWeekday').inputValue()==='5','Change-day shortcut lost the preference');
@@ -388,16 +431,16 @@ try{
   assert((await state(page)).preferences.measurementWeekday===null&&await page.locator('#measurementSchedule').isHidden(),'Removing the day left a countdown behind');
  },{width,seed:filledState(),clockTime:'2026-10-27T12:00:00-03:00'});
  await run('Measurement day: Sunday is valid and the next date crosses the month correctly',async({page})=>{
-  assert((await page.locator('#measurementCountdown').innerText())==='Falta 1 dia'&&(await page.locator('#measurementScheduleDate').innerText())==='Domingo · 01/11/2026','Sunday zero was lost or next-month date is wrong');
+  assert((await page.locator('#measurementCountdown').innerText())==='Falta 1 dia'&&(await page.locator('#measurementScheduleDate').innerText())==='Semanal · Domingo · 01/11/2026','Sunday zero was lost or next-month date is wrong');
   await page.clock.fastForward(24*60*60*1000);assert((await page.locator('#measurementCountdown').innerText())==='Hoje é dia de medir','Sunday does not become today');
-  await page.clock.fastForward(24*60*60*1000);assert((await page.locator('#measurementCountdown').innerText())==='Faltam 6 dias'&&(await page.locator('#measurementScheduleDate').innerText())==='Domingo · 08/11/2026','Passed Sunday did not roll to the following week');
+  await page.clock.fastForward(24*60*60*1000);assert((await page.locator('#measurementCountdown').innerText())==='Faltam 6 dias'&&(await page.locator('#measurementScheduleDate').innerText())==='Semanal · Domingo · 08/11/2026','Passed Sunday did not roll to the following week');
  },{seed:(()=>{const s=filledState();s.preferences.measurementWeekday=0;return s;})(),clockTime:'2026-10-31T12:00:00-03:00'});
  await run('Measurement day: update across local midnight and keep today available for multiple measurements',async({page})=>{
   assert((await page.locator('#measurementCountdown').innerText())==='Falta 1 dia','Expected one calendar day before Friday');
   await page.clock.fastForward(120000);assert((await page.locator('#measurementCountdown').innerText())==='Hoje é dia de medir','An open dashboard did not refresh after midnight');
   await snap(page,'390-measurement-day-today');await go(page,'measure');await page.locator('#quickValue').fill('75.2');await page.locator('#quickForm button[type="submit"]').click();await go(page,'dashboard');
   assert((await page.locator('#measurementCountdown').innerText())==='Hoje é dia de medir','Saving one region incorrectly completed the whole measurement day');
-  await page.clock.fastForward(24*60*60*1000);assert((await page.locator('#measurementCountdown').innerText())==='Faltam 6 dias'&&(await page.locator('#measurementScheduleDate').innerText())==='Sexta-feira · 06/11/2026','The next weekly date did not refresh without reopening');
+  await page.clock.fastForward(24*60*60*1000);assert((await page.locator('#measurementCountdown').innerText())==='Faltam 6 dias'&&(await page.locator('#measurementScheduleDate').innerText())==='Semanal · Sexta-feira · 06/11/2026','The next weekly date did not refresh without reopening');
  },{seed:(()=>{const s=filledState();s.preferences.measurementWeekday=5;return s;})(),clockTime:'2026-10-29T23:59:00-03:00'});
  await run('Measurement day: saving either settings form preserves the other draft and its navigation guard',async({page,dialogs})=>{
   await go(page,'settings');await page.locator('#measurementWeekday').selectOption('5');await page.locator('#startDate').fill('2026-10-01');await page.locator('[data-action="saveSettings"]').click();
@@ -419,7 +462,7 @@ try{
   const before=JSON.stringify(await state(page));for(const value of [-1,7,1.5,'5',false,[]]){const data=filledState();data.preferences.measurementWeekday=value;await page.setInputFiles('#importFile',{name:'invalid-day.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({data}))});await page.waitForTimeout(100);assert(JSON.stringify(await state(page))===before,'Invalid weekday modified saved data: '+JSON.stringify(value));}
  },{seed:filledState(),acceptDialogs:true});
  await run('Measurement day: use the device calendar across UTC and a year boundary',async({page})=>{
-  assert((await page.locator('#measurementCountdown').innerText())==='Falta 1 dia'&&(await page.locator('#measurementScheduleDate').innerText())==='Sexta-feira · 01/01/2027','The countdown followed UTC instead of the device calendar');
+  assert((await page.locator('#measurementCountdown').innerText())==='Falta 1 dia'&&(await page.locator('#measurementScheduleDate').innerText())==='Semanal · Sexta-feira · 01/01/2027','The countdown followed UTC instead of the device calendar');
  },{timezoneId:'America/Los_Angeles',clockTime:'2027-01-01T01:00:00Z',seed:(()=>{const s=filledState();s.preferences.measurementWeekday=5;return s;})()});
  await run('Measurement day: synthetic sync preserves a chosen day against older data and receives later changes or removal',async({context,page})=>{
   await go(page,'settings');await page.locator('#measurementWeekday').selectOption('5');await page.locator('#measurementScheduleForm button[type="submit"]').click();const before=await state(page),older=filledState();older.meta.updatedAt='2027-01-01T12:00:00.000Z';

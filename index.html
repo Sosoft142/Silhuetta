@@ -944,6 +944,7 @@ body{font-size:15px;line-height:1.55;background:#fcfafd}
 /* Form spacing follows the available card width on mobile and desktop. */
 #settingsForm,#measurementScheduleForm,#measurementCalendarForm{display:grid;gap:16px}
 #measurementCalendarForm .field{min-width:0}
+#measurementScheduleForm .field[hidden]{display:none!important}
 #measurementCalendarForm input{width:100%;min-width:0}
 #measurementCalendarForm button:disabled{opacity:.6;cursor:default;box-shadow:none}
 .settings-summary .small-muted{min-width:0;line-height:1.6}
@@ -1096,7 +1097,7 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
  .page-head .toolbar-flex .btn{max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="./appearance.css?v=2.9.26" />
+<link rel="stylesheet" href="./appearance.css?v=2.9.27" />
 </head>
 <body>
 <div class="app">
@@ -1131,12 +1132,12 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
 </div>
 
 <input type="file" id="importFile" accept=".json,.csv,text/csv,application/json" hidden />
-<script src="./appearance.js?v=2.9.26"></script>
+<script src="./appearance.js?v=2.9.27"></script>
 <script src="./navigation.js"></script>
 <script>
 (()=>{'use strict';
 const Appearance=window.SilhuettaAppearance;
-const APP_VERSION='2.9.26';
+const APP_VERSION='2.9.27';
 const STORAGE_KEY='silhueta.app.v1', VERSION=7;
 const QUICK_METRIC_PREF_KEY='silhueta.ui.quickMetric';
 const MEASUREMENT_REMINDER_TIME_KEY='silhueta.ui.measurementReminderTime';
@@ -1231,9 +1232,12 @@ profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',he
 function ico(name, size=20){return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]||ICONS.heart}</svg>`;}
 const NAV=[['dashboard','Início','dashboard'],['measure','Medidas','measure'],['trends','Evolução','trends'],['nutrition','Nutrição','nutrition']];
 const AUX_NAV=[['settings','Configurações','settings'],['help','Como usar','help']];
-const DEFAULT=()=>({version:VERSION,meta:{updatedAt:nowStamp(),lastSyncAt:'',syncState:'local-only',historyMigratedV23:true},profile:{age:null,height:null,baselineWeight:null,startDate:'',months:12,hormoneMonths:null,workoutsPlanned:null,goalWeight:null,goalWaist:null,goalHip:null},macros:{protein:null,carbs:null,fat:null,calorieReference:null},measurements:{},metricEntries:{},preferences:{favoriteMetrics:['weight','waist','hip'],quickMetrics:['weight','waist','hip'],measurementWeekday:null,appearance:null},nutritionLogs:{}});
+const DEFAULT=()=>({version:VERSION,meta:{updatedAt:nowStamp(),lastSyncAt:'',syncState:'local-only',historyMigratedV23:true},profile:{age:null,height:null,baselineWeight:null,startDate:'',months:12,hormoneMonths:null,workoutsPlanned:null,goalWeight:null,goalWaist:null,goalHip:null},macros:{protein:null,carbs:null,fat:null,calorieReference:null},measurements:{},metricEntries:{},preferences:{favoriteMetrics:['weight','waist','hip'],quickMetrics:['weight','waist','hip'],measurementWeekday:null,measurementFrequency:'weekly',measurementAnchor:'',appearance:null},nutritionLogs:{}});
 const MEASUREMENT_WEEKDAYS=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
 function isMeasurementWeekday(value){return Number.isInteger(value)&&value>=0&&value<=6;}
+const MEASUREMENT_FREQUENCIES={weekly:'Semanal',fortnightly:'Quinzenal',monthly:'Mensal'};
+const FORTNIGHT_DAYS=14;
+
 
 // Measures share a week, but retain their own actual dates and sync separately.
 const EXTRA_MEASURE_GROUPS=[
@@ -1279,7 +1283,7 @@ function migrateMetricHistory(d){
 function cleanPreferences(pref){
  const v=pref&&typeof pref==='object'?pref:{};
  const valid=x=>Array.isArray(x)?[...new Set(x.filter(k=>METRIC_KEYS.includes(k)))]:[];
- return {favoriteMetrics:valid(v.favoriteMetrics).slice(0,8),quickMetrics:valid(v.quickMetrics).slice(0,8),measurementWeekday:isMeasurementWeekday(v.measurementWeekday)?v.measurementWeekday:null,appearance:Appearance.clean(v.appearance)};
+ return {favoriteMetrics:valid(v.favoriteMetrics).slice(0,8),quickMetrics:valid(v.quickMetrics).slice(0,8),measurementWeekday:isMeasurementWeekday(v.measurementWeekday)?v.measurementWeekday:null,measurementFrequency:Object.hasOwn(MEASUREMENT_FREQUENCIES,v.measurementFrequency)?v.measurementFrequency:'weekly',measurementAnchor:isDate(v.measurementAnchor)?v.measurementAnchor:'',appearance:Appearance.clean(v.appearance)};
 }
 function readMetricEntries(metric){
  const entries=[];
@@ -1573,33 +1577,77 @@ function favoriteSettings(){
  return `<div id="dashboardCustomization" class="favorite-settings dashboard-customization" role="region" aria-labelledby="customizeDashboardButton" ${ui.favoritesOpen?'':'hidden'}><p class="help-mini">Selecione até oito medidas. As alterações aparecem nos seus outros aparelhos após a sincronização.</p><div class="fav-options">${METRIC_KEYS.map(metric=>`<label class="fav-choice"><input id="favorite-${metric}" type="checkbox" data-action="favToggle" data-metric="${metric}" ${fav.includes(metric)?'checked':''}/>${esc(BODY_LABELS[metric])}</label>`).join('')}</div><p class="help-mini">Ordem de exibição</p><div class="fav-order">${fav.map((metric,i)=>`<div class="fav-order-item"><span>${esc(BODY_LABELS[metric])}</span><div><button type="button" data-action="favMove" data-metric="${metric}" data-direction="-1" ${i===0?'disabled':''} aria-label="Subir ${esc(BODY_LABELS[metric])}">↑</button><button type="button" data-action="favMove" data-metric="${metric}" data-direction="1" ${i===fav.length-1?'disabled':''} aria-label="Descer ${esc(BODY_LABELS[metric])}">↓</button></div></div>`).join('')}</div></div>`;
 }
 function upcomingMeasurement(today=nowISO()){
- const weekday=state.preferences.measurementWeekday;if(!isMeasurementWeekday(weekday)||!isDate(today))return null;
- const current=new Date(today+'T12:00:00Z').getUTCDay(),days=(weekday-current+7)%7;
- return{weekday,days,date:dateAdd(today,days)};
+ if(!isDate(today))return null;
+ const pref=state.preferences,frequency=pref.measurementFrequency;
+ let date;
+ if(frequency==='weekly'){
+  if(!isMeasurementWeekday(pref.measurementWeekday))return null;
+  const current=new Date(today+'T12:00:00Z').getUTCDay();
+  date=dateAdd(today,(pref.measurementWeekday-current+7)%7);
+ }else{
+  const anchor=pref.measurementAnchor;if(!isDate(anchor))return null;
+  if(today<=anchor)date=anchor;
+  else if(frequency==='fortnightly')date=dateAdd(anchor,Math.ceil(dateDiff(today,anchor)/FORTNIGHT_DAYS)*FORTNIGHT_DAYS);
+  else{
+   const day=Number(anchor.slice(8)),[year,month]=today.split('-').map(Number);
+   const occurrence=offset=>{
+    const end=new Date(Date.UTC(year,month+offset,0));
+    return end.toISOString().slice(0,8)+String(Math.min(day,end.getUTCDate())).padStart(2,'0');
+   };
+   date=occurrence(0);if(date<today)date=occurrence(1);
+  }
+ }
+ return {date,days:dateDiff(date,today),weekday:new Date(date+'T12:00:00Z').getUTCDay()};
+}
+function measurementRecurrence(){
+ const pref=state.preferences;
+ if(pref.measurementFrequency==='fortnightly')return 'RRULE:FREQ=DAILY;INTERVAL='+FORTNIGHT_DAYS;
+ if(pref.measurementFrequency==='monthly'){
+  const day=Number(pref.measurementAnchor.slice(8));
+  return 'RRULE:FREQ=MONTHLY;BYMONTHDAY='+day+(day>28?',-1;BYSETPOS=1':'');
+ }
+ return 'RRULE:FREQ=WEEKLY;BYDAY='+['SU','MO','TU','WE','TH','FR','SA'][pref.measurementWeekday];
+}
+function measurementRoutineLabel(){
+ const pref=state.preferences;
+ return MEASUREMENT_FREQUENCIES[pref.measurementFrequency]+(pref.measurementFrequency==='fortnightly'?' · a cada '+FORTNIGHT_DAYS+' dias':'');
+}
+function updateScheduleFields(){
+ const weekly=document.getElementById('measurementFrequency')?.value==='weekly';
+ const day=document.getElementById('measurementWeekday'),date=document.getElementById('measurementAnchor');
+ if(!day||!date)return;
+ day.closest('.field').hidden=!weekly;day.disabled=!weekly;
+ date.closest('.field').hidden=weekly;date.disabled=weekly;date.required=!weekly;
 }
 function measurementCalendarURL(time){
- const next=upcomingMeasurement();if(!next)throw Error('Defina e salve o dia das medições primeiro.');
+ let next=upcomingMeasurement();if(!next)throw Error('Defina e salve a rotina de medições primeiro.');
  if(!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))throw Error('Escolha um horário válido para a medição.');
  const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;if(!zone)throw Error('Não foi possível identificar o fuso horário deste aparelho.');
- let start=new Date(next.date+'T'+time+':00');if(start<=new Date())start=new Date(dateAdd(next.date,7)+'T'+time+':00');
+ let start=new Date(next.date+'T'+time+':00');if(start<=new Date()){next=upcomingMeasurement(dateAdd(next.date,1));start=new Date(next.date+'T'+time+':00');}
  const expected=time.split(':').map(Number);if(!Number.isFinite(start.getTime())||start.getHours()!==expected[0]||start.getMinutes()!==expected[1])throw Error('Esse horário não está disponível na próxima data. Escolha outro horário.');
  const end=new Date(start.getTime()+15*60000),stamp=date=>date.toISOString().replace(/[-:]|\.\d{3}/g,''),url=new URL('https://calendar.google.com/calendar/render');
- url.search=new URLSearchParams({action:'TEMPLATE',text:'Silhuetta: dia das medições',dates:stamp(start)+'/'+stamp(end),ctz:zone,recur:'RRULE:FREQ=WEEKLY;BYDAY='+['SU','MO','TU','WE','TH','FR','SA'][next.weekday],details:'Reserve alguns minutos para registrar suas medidas no Silhuetta.\n\n'+new URL('./',location.href).href}).toString();return url.href;
+ url.search=new URLSearchParams({action:'TEMPLATE',text:'Silhuetta: dia das medições',dates:stamp(start)+'/'+stamp(end),ctz:zone,recur:measurementRecurrence(),details:'Reserve alguns minutos para registrar suas medidas no Silhuetta.\n\n'+new URL('./',location.href).href}).toString();return url.href;
 }
 function measurementCalendarSection(){
- const weekday=state.preferences.measurementWeekday,ready=isMeasurementWeekday(weekday),saved=localRead(MEASUREMENT_REMINDER_TIME_KEY),time=/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(saved)?saved:'09:00';
- return `<details class="routine-reminder section-disclosure" id="measurementCalendarSection" data-history-layer="calendar"><summary>${ico('calendar',18)}<span class="disclosure-label">Google Agenda <small>Opcional</small></span><span class="disclosure-chevron" aria-hidden="true">${ico('chevron',16)}</span></summary><div class="disclosure-content"><p>Adicione um lembrete semanal à sua agenda.</p><form id="measurementCalendarForm"><div class="field"><label for="measurementReminderTime">Horário da medição</label><input type="time" id="measurementReminderTime" name="measurementReminderTime" value="${time}" step="60" required aria-describedby="measurementCalendarDay" ${ready?'':'disabled'}/></div><div class="settings-summary"><span class="small-muted" id="measurementCalendarDay">${ready?'Dia salvo: '+MEASUREMENT_WEEKDAYS[weekday]+'. Horário local deste aparelho.':'Defina e salve o dia das medições acima para continuar.'}</span><button type="submit" class="btn btn-soft" ${ready?'':'disabled'}>${ico('calendar',16)} Adicionar ao Google Agenda</button></div></form><p class="help-mini">Confira a repetição e a notificação na agenda antes de salvar. Edite ou exclua eventos já criados no Google Agenda.</p></div></details>`;
+ const next=upcomingMeasurement(),ready=!!next,saved=localRead(MEASUREMENT_REMINDER_TIME_KEY),time=/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(saved)?saved:'09:00';
+ return `<details class="routine-reminder section-disclosure" id="measurementCalendarSection" data-history-layer="calendar"><summary>${ico('calendar',18)}<span class="disclosure-label">Google Agenda <small>Opcional</small></span><span class="disclosure-chevron" aria-hidden="true">${ico('chevron',16)}</span></summary><div class="disclosure-content"><p>Adicione um lembrete com a frequência salva na sua rotina.</p><form id="measurementCalendarForm"><div class="field"><label for="measurementReminderTime">Horário da medição</label><input type="time" id="measurementReminderTime" name="measurementReminderTime" value="${time}" step="60" required aria-describedby="measurementCalendarDay" ${ready?'':'disabled'}/></div><div class="settings-summary"><span class="small-muted" id="measurementCalendarDay">${ready?measurementRoutineLabel()+' · próxima data: '+dateBR(next.date)+'. Horário local deste aparelho.':'Defina e salve a rotina de medições acima para continuar.'}</span><button type="submit" class="btn btn-soft" ${ready?'':'disabled'}>${ico('calendar',16)} Adicionar ao Google Agenda</button></div></form><p class="help-mini">Confira a repetição e a notificação na agenda antes de salvar. Edite ou exclua eventos já criados no Google Agenda.</p></div></details>`;
 }
 function openMeasurementCalendar(){
  const form=document.getElementById('measurementCalendarForm');if(!form||!form.reportValidity())return;
- const day=document.getElementById('measurementWeekday');if(day&&day.value!==String(state.preferences.measurementWeekday??'')){toast('Salve o dia das medições antes de abrir o Google Agenda.');day.focus();return;}
+ const schedule=document.getElementById('measurementScheduleForm');
+ if(schedule){
+  const draft=inputObj(schedule),pref=state.preferences;
+  if(draft.measurementFrequency!==pref.measurementFrequency||(pref.measurementFrequency==='weekly'?draft.measurementWeekday!==String(pref.measurementWeekday??''):draft.measurementAnchor!==pref.measurementAnchor)){
+   toast('Salve a rotina de medições antes de abrir o Google Agenda.');schedule.querySelector('button').focus();return;
+  }
+ }
  if(!navigator.onLine){toast('Conecte-se à internet para abrir o Google Agenda.');return;}
  const field=form.elements.measurementReminderTime;try{const url=measurementCalendarURL(field.value);localWrite(MEASUREMENT_REMINDER_TIME_KEY,field.value);field.defaultValue=field.value;window.open(url,'_blank','noopener,noreferrer');}catch(error){toast(error.message);}
 }
-function measurementScheduleCard(){return `<section id="measurementSchedule" class="measurement-schedule" aria-label="Próxima medição" hidden><div class="measurement-schedule-copy"><span class="measurement-schedule-label">${ico('calendar',16)} Próxima medição</span><strong id="measurementCountdown" aria-live="polite" aria-atomic="true"></strong><span id="measurementScheduleDate" class="measurement-schedule-date"></span></div><button type="button" class="text-action" data-action="go" data-view="settings">Alterar dia</button></section>`;}
+function measurementScheduleCard(){return `<section id="measurementSchedule" class="measurement-schedule" aria-label="Próxima medição" hidden><div class="measurement-schedule-copy"><span class="measurement-schedule-label">${ico('calendar',16)} Próxima medição</span><strong id="measurementCountdown" aria-live="polite" aria-atomic="true"></strong><span id="measurementScheduleDate" class="measurement-schedule-date"></span></div><button type="button" class="text-action" data-action="go" data-view="settings">Alterar rotina</button></section>`;}
 function updateMeasurementCountdown(){
  const card=document.getElementById('measurementSchedule');if(!card)return;const next=upcomingMeasurement();card.hidden=!next;if(!next)return;
- const countdown=next.days===0?'Hoje é dia de medir':next.days===1?'Falta 1 dia':'Faltam '+next.days+' dias',date=MEASUREMENT_WEEKDAYS[next.weekday]+' · '+dateBR(next.date);
+ const countdown=next.days===0?'Hoje é dia de medir':next.days===1?'Falta 1 dia':'Faltam '+next.days+' dias',date=measurementRoutineLabel()+' · '+MEASUREMENT_WEEKDAYS[next.weekday]+' · '+dateBR(next.date);
  const label=document.getElementById('measurementCountdown'),detail=document.getElementById('measurementScheduleDate');if(label.textContent!==countdown)label.textContent=countdown;if(detail.textContent!==date)detail.textContent=date;
 }
 function recentMeasurements(entries){
@@ -1756,7 +1804,7 @@ function nutrition(){const m=macroValues(),w=ui.nutWeek,r=state.nutritionLogs[St
 }
 function settings(){const p=state.profile,hasDate=!!p.startDate,weekday=state.preferences.measurementWeekday;
  return heading('Configurações','Rotina, lembretes e preferências do aplicativo.')+
-  `<div class="settings-stack">${Appearance.section(state.preferences.appearance)}<section class="card settings-section routine-settings"><div class="card-head"><div><h2>Rotina de medições</h2><p id="measurementScheduleHelp">Escolha um dia para acompanhar a próxima medição na tela inicial.</p></div></div><form id="measurementScheduleForm"><div class="field"><label for="measurementWeekday">Dia das medições</label><select id="measurementWeekday" name="measurementWeekday" aria-describedby="measurementScheduleHelp"><option value="" ${weekday===null?'selected':''}>Não definido</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}" ${weekday===day?'selected':''}>${MEASUREMENT_WEEKDAYS[day]}</option>`).join('')}</select></div><div class="settings-summary"><span class="small-muted">${isMeasurementWeekday(weekday)?'Dia atual: '+MEASUREMENT_WEEKDAYS[weekday]:'Nenhum dia definido.'}</span><button type="submit" class="btn btn-primary">${ico('check',16)} Salvar dia</button></div></form>${measurementCalendarSection()}</section><section class="card settings-section"><div class="card-head"><div><h2>Data de início do projeto</h2><p>Opcional. Use apenas se quiser organizar o diário de Nutrição por semanas. As medições corporais têm datas independentes.</p></div></div>
+  `<div class="settings-stack">${Appearance.section(state.preferences.appearance)}<section class="card settings-section routine-settings"><div class="card-head"><div><h2>Rotina de medições</h2><p id="measurementScheduleHelp">Escolha a frequência para acompanhar a próxima medição na tela inicial. O diário de nutrição usa períodos de 7 dias.</p></div></div><form id="measurementScheduleForm"><div class="field"><label for="measurementFrequency">Frequência das medições</label><select id="measurementFrequency" name="measurementFrequency">${Object.entries(MEASUREMENT_FREQUENCIES).map(([value,label])=>`<option value="${value}" ${state.preferences.measurementFrequency===value?'selected':''}>${label}</option>`).join('')}</select></div><div class="field"><label for="measurementWeekday">Dia das medições</label><select id="measurementWeekday" name="measurementWeekday" aria-describedby="measurementScheduleHelp"><option value="" ${weekday===null?'selected':''}>Não definido</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}" ${weekday===day?'selected':''}>${MEASUREMENT_WEEKDAYS[day]}</option>`).join('')}</select></div><div class="field"><label for="measurementAnchor">Primeira data da rotina</label><input class="input-highlight" type="date" id="measurementAnchor" name="measurementAnchor" value="${state.preferences.measurementAnchor||nowISO()}" /><small>Quinzenal: a cada ${FORTNIGHT_DAYS} dias. Mensal: no mesmo dia do mês, usando o último dia nos meses mais curtos.</small></div><div class="settings-summary"><span class="small-muted">${upcomingMeasurement()?measurementRoutineLabel()+' · próxima data: '+dateBR(upcomingMeasurement().date):'Nenhuma rotina definida.'}</span><button type="submit" class="btn btn-primary">${ico('check',16)} Salvar rotina</button></div></form>${measurementCalendarSection()}</section><section class="card settings-section"><div class="card-head"><div><h2>Data de início do projeto</h2><p>Opcional. Use apenas se quiser organizar o diário de Nutrição por semanas. As medições corporais têm datas independentes.</p></div></div>
  <form id="settingsForm">${dateField('startDate','Início do projeto',p.startDate)}<div class="settings-summary"><span class="small-muted">${hasDate?'Início atual: '+dateBR(p.startDate):'Nenhuma data definida. Você já pode registrar medidas.'}</span>${button('Salvar data','check','saveSettings','','btn-primary')}</div></form></section>
  <section class="card settings-section"><h2>Outras opções</h2><p>As preferências ficam junto das funções que você utiliza.</p><div class="settings-links">${button('Metas de nutrição','nutrition','go','data-view="nutrition"','btn-plain')}${button('Metas corporais','trends','go','data-view="trends"','btn-plain')}${button('Backups e ajuda','help','go','data-view="help"','btn-plain')}</div><details class="help-extra"><summary>Sobre os dados do perfil antigo</summary><p class="small-muted">Idade, altura, peso de referência e demais informações anteriores continuam preservados nos dados salvos e nos backups, mas não são exigidos para registrar medidas.</p></details></section>${installSection()}</div><footer class="app-version" aria-label="Versão do aplicativo">Silhuetta · Versão <span data-app-version>${APP_VERSION}</span></footer>`;
 }
@@ -1860,7 +1908,7 @@ async function gistCopyBackup(){const t=JSON.stringify({app:'Silhuetta',exportDa
 function gistRestoreBackup(){gistStatus('Use Como usar → Importar backup JSON para restaurar um arquivo.',false)}
 function gistRemoveToken(){if(!confirm('Desconectar este aparelho da sincronização? Os dados locais serão preservados.'))return;gistConnectionEpoch++;clearTimeout(syncDebounce);syncPending=false;localRemove(TOKEN_KEY);gistSessionToken='';syncVerifiedAt=0;clearLastSyncConfirmation();document.getElementById('syncConnectArea').hidden=false;document.getElementById('gistToken').value='';document.getElementById('syncMainButton').textContent='Conectar e sincronizar';setSyncState('Não conectado');gistStatus('Desconectado. Os dados locais foram mantidos.')}
 function help(){return heading('Como usar','O essencial para registrar seus dados com segurança e entender os resultados.')+
- `<section class="howto-steps"><article class="howto-step"><span class="howto-num">1</span><div><h2>Comece por uma medição</h2><p>Em <strong>Medidas</strong>, escolha uma região, informe o valor e a data. Outros dados são opcionais.</p><button class="text-action" data-action="go" data-view="measure">Registrar medida ${ico('chevron',15)}</button></div></article><article class="howto-step"><span class="howto-num">2</span><div><h2>Consulte e ajuste os registros</h2><p>O histórico em <strong>Medidas</strong> permite consultar, editar ou excluir cada registro separadamente. Após excluir, você tem dez segundos para desfazer. O guia anatômico está disponível quando precisar.</p><button class="text-action" data-action="go" data-view="measure" data-measure-section="history">Consultar histórico ${ico('chevron',15)}</button></div></article><article class="howto-step"><span class="howto-num">3</span><div><h2>Observe a evolução</h2><p>Em <strong>Evolução</strong>, os gráficos usam somente registros reais. Você também pode definir metas opcionais de peso, cintura e quadril.</p><button class="text-action" data-action="go" data-view="trends">Ver evolução ${ico('chevron',15)}</button></div></article></section>`+
+ `<section class="howto-steps"><article class="howto-step"><span class="howto-num">1</span><div><h2>Comece por uma medição</h2><p>Em <strong>Medidas</strong>, escolha uma região, informe o valor e a data. Outros dados são opcionais.</p><button class="text-action" data-action="go" data-view="measure">Registrar medida ${ico('chevron',15)}</button></div></article><article class="howto-step"><span class="howto-num">2</span><div><h2>Consulte e ajuste os registros</h2><p>O histórico em <strong>Medidas</strong> permite consultar, editar ou excluir cada registro separadamente. Após excluir, você tem dez segundos para desfazer. O guia anatômico está disponível quando precisar.</p><button class="text-action" data-action="go" data-view="measure" data-measure-section="history">Consultar histórico ${ico('chevron',15)}</button></div></article><article class="howto-step"><span class="howto-num">3</span><div><h2>Observe a evolução</h2><p>Em <strong>Evolução</strong>, os gráficos usam somente registros reais. Em Configurações, escolha medições semanais, quinzenais ou mensais. Você também pode definir metas opcionais de peso, cintura e quadril.</p><button class="text-action" data-action="go" data-view="trends">Ver evolução ${ico('chevron',15)}</button></div></article></section>`+
  `<div class="help-bottom"><article class="card"><h2>Entenda os números</h2><div class="glossary-row"><strong>Medidas anteriores</strong><span>Referências do antigo perfil são preservadas, mas não geram medições.</span></div><div class="glossary-row"><strong>Peso medido</strong><span>Uma pesagem salva com sua própria data, independente da semana.</span></div><div class="glossary-row"><strong>Relação cintura/quadril</strong><span>Cintura dividida pelo quadril; compare preferencialmente valores medidos na mesma data.</span></div><div class="glossary-row"><strong>Metas opcionais</strong><span>Configure alimentação em Nutrição e objetivos corporais em Evolução.</span></div></article>
  <article class="card"><h2>Seus dados e dispositivos</h2><p class="help-mini">O Silhuetta salva primeiro neste aparelho. Quando a nuvem está conectada, envia alterações após salvar e verifica atualizações enquanto o app está aberto.</p><button class="btn btn-soft" data-action="openSync">${ico('cloud',16)} Configurar sincronização</button><div class="help-divider"></div><h3>Faça uma cópia de segurança</h3><div class="help-backup-actions">${button('Baixar backup JSON','download','exportJSON','','btn-plain')}${button('Importar arquivo','upload','import','','btn-plain')}</div><details class="help-extra"><summary>Mais opções de exportação</summary><div class="help-backup-actions">${button('Medições CSV','download','exportCSV','','btn-plain')}${button('Nutrição CSV','download','exportNutCSV','','btn-plain')}</div></details><p class="fine-print">O backup JSON contém dados pessoais em texto legível. Guarde-o em local privado.</p><details class="help-extra danger-section"><summary>Reiniciar apenas este dispositivo</summary><p>Apaga os dados locais e desconecta da nuvem. Não apaga o backup no Gist.</p><button class="btn btn-danger" data-action="reset">Reiniciar este aparelho</button></details></article></div>`;
 }
@@ -1907,7 +1955,7 @@ function fitReadableSelects(){
  for(const select of document.querySelectorAll('#main select[id]')){observedCaptionSelects.add(select);selectCaptionObserver?.observe(select);}
  updateSelectCaptions();
 }
-function render(options={}){Appearance.apply(state.preferences.appearance);return withMetricSnapshot(()=>{MOTION_BY_ELEMENT.get(document.getElementById('main'))?.cancel();const drafts=options.preserveDrafts?captureFormDrafts(options.excludeForm):null;navRender();const views={dashboard,measure:measurement,trends,nutrition,settings,help};document.getElementById('main').innerHTML=(views[ui.view]||dashboard)();document.title=({dashboard:'Painel',measure:'Medições',trends:'Evolução',nutrition:'Nutrição',settings:'Configurações',help:'Como usar'})[ui.view]+' · Silhuetta';restoreFormDrafts(drafts);updateQuickLastMeasurement();updateMeasurementCountdown();fitHistoryCharts();fitReadableSelects();renderedNavigationScreen=captureNavigationScreen();appNavigation?.remember();});}
+function render(options={}){Appearance.apply(state.preferences.appearance);return withMetricSnapshot(()=>{MOTION_BY_ELEMENT.get(document.getElementById('main'))?.cancel();const drafts=options.preserveDrafts?captureFormDrafts(options.excludeForm):null;navRender();const views={dashboard,measure:measurement,trends,nutrition,settings,help};document.getElementById('main').innerHTML=(views[ui.view]||dashboard)();document.title=({dashboard:'Painel',measure:'Medições',trends:'Evolução',nutrition:'Nutrição',settings:'Configurações',help:'Como usar'})[ui.view]+' · Silhuetta';restoreFormDrafts(drafts);updateScheduleFields();updateQuickLastMeasurement();updateMeasurementCountdown();fitHistoryCharts();fitReadableSelects();renderedNavigationScreen=captureNavigationScreen();appNavigation?.remember();});}
 
 
 function saveAppearance(value,changedField=null){
@@ -1932,7 +1980,16 @@ function saveNutrition(){
  try{for(const key of Object.keys(NUTRITION_RANGES)){const value=nutritionValue(key,d[key]);if(value!==null)obj[key]=value;}}catch(e){toast(e.message);return;}
  state.nutritionLogs[String(ui.nutWeek)]=obj;persist();toast(nutritionWeekLabel(ui.nutWeek)+' salva.');render({preserveDrafts:true,excludeForm:'nutritionForm'});
 }
-function saveMeasurementSchedule(){const form=document.getElementById('measurementScheduleForm');if(!form||!form.reportValidity())return;const raw=inputObj(form).measurementWeekday;if(raw!==''&&!/^[0-6]$/.test(raw)){toast('Escolha um dia da semana válido.');return;}state.preferences.measurementWeekday=raw===''?null:Number(raw);persist();toast(storageOK?(raw===''?'Dia das medições removido.':'Dia das medições salvo.'):'Não foi possível salvar neste aparelho. Exporte um backup JSON antes de fechar.');render({preserveDrafts:true,excludeForm:'measurementScheduleForm'});}
+function saveMeasurementSchedule(){
+ const form=document.getElementById('measurementScheduleForm');if(!form||!form.reportValidity())return;
+ const data=inputObj(form),frequency=data.measurementFrequency;
+ if(!Object.hasOwn(MEASUREMENT_FREQUENCIES,frequency)){toast('Escolha uma frequência válida.');return;}
+ if(frequency==='weekly'&&data.measurementWeekday!==''&&!/^[0-6]$/.test(data.measurementWeekday)){toast('Escolha um dia da semana válido.');return;}
+ if(frequency!=='weekly'&&!isDate(data.measurementAnchor)){toast('Escolha a primeira data da rotina.');return;}
+ Object.assign(state.preferences,{measurementFrequency:frequency,...(frequency==='weekly'?{measurementWeekday:data.measurementWeekday===''?null:Number(data.measurementWeekday)}:{measurementAnchor:data.measurementAnchor})});
+ persist();toast(storageOK?'Rotina de medições salva.':'Não foi possível salvar neste aparelho. Exporte um backup JSON antes de fechar.');
+ render({preserveDrafts:true,excludeForm:'measurementScheduleForm'});
+}
 function saveSettings(){const f=document.getElementById('settingsForm');if(!f||!f.reportValidity())return;const d=inputObj(f);if(d.startDate&&!isDate(d.startDate)){toast('Confira a data de início.');return}const old=state.profile.startDate;
  if(old!==d.startDate&&Object.keys(state.nutritionLogs).length>0&&!confirm('Mudar o início altera a correspondência das semanas do diário de nutrição. As datas das suas medições continuam iguais. Continuar?'))return;
  state.profile.startDate=d.startDate;persist();toast('Data do projeto salva.');render({preserveDrafts:true,excludeForm:'settingsForm'});}
@@ -1974,6 +2031,9 @@ function validateBackupData(data){
  }
 
   if(copy.preferences?.measurementWeekday!=null&&!isMeasurementWeekday(copy.preferences.measurementWeekday))throw Error('Dia das medições inválido no backup.');
+ if(copy.preferences?.measurementFrequency!==undefined&&!Object.hasOwn(MEASUREMENT_FREQUENCIES,copy.preferences.measurementFrequency))throw Error('Frequência de medições inválida no backup.');
+ if(copy.preferences?.measurementAnchor)importDate(copy.preferences,'measurementAnchor','primeira data da rotina');
+
  const profileRanges={age:[0,150],height:[0,300],baselineWeight:[20,300],hormoneMonths:[0,2000],workoutsPlanned:[0,14],months:[0,1200],goalWeight:[20,300],goalWaist:[10,300],goalHip:[10,300]};
  for(const [key,range]of Object.entries(profileRanges))importNumber(copy.profile,key,range,'perfil: '+key,key==='months');
  importDate(copy.profile,'startDate','início do projeto');
@@ -2097,6 +2157,8 @@ document.addEventListener('click',e=>{const summary=e.target.closest('summary'),
  case'toggleSidebar':toggleSidebar();break;case'openDrawer':openMobileDrawer();break;case'closeDrawer':closeMobileDrawer();break;case'openSync':openSync();break;case'closeSync':closeSync();break;case'gistSync':case'gistUpload':case'gistDownload':runGist(act);break;case'gistCopyBackup':gistCopyBackup();break;case'gistRestoreOpen':document.getElementById('syncRestoreBox').hidden=false;document.getElementById('gistRestoreText').focus();break;case'gistRestoreCancel':document.getElementById('syncRestoreBox').hidden=true;break;case'gistRestore':gistRestoreBackup();break;case'gistRemoveToken':gistRemoveToken();break;case'go':{if(el.dataset.view===ui.view&&el.closest('.nav-btn,.mobile-nav')){if(appNavigation.layer==='drawer')closeMobileDrawer();break;}if(confirmDiscardEdits()){if(el.dataset.view==='measure'&&!el.closest('.nav-btn,.mobile-nav'))ui.measureSection=el.dataset.measureSection==='history'?'history':'register';setView(el.dataset.view)}break;}case'prevNutWeek':if(!confirmDiscardEdits())break;ui.nutWeek=Math.max(0,ui.nutWeek-1);render();break;case'nextNutWeek':if(!confirmDiscardEdits())break;ui.nutWeek=Math.min(52,ui.nutWeek+1);render();break;case'editNutWeek':if(!confirmDiscardEdits())break;ui.nutWeek=Number(el.dataset.week);setView('nutrition');break;case'saveNutrition':saveNutrition();break;case'saveSettings':saveSettings();break;case'saveMacroTargets':saveMacroTargets();break;case'saveGoals':saveGoals();break;case'exportCSV':exportCSV();break;case'exportNutCSV':exportNutCSV();break;case'exportJSON':exportJSON();break;case'import':document.getElementById('importFile').click();break;case'reset':reset();break;}
 });
 document.addEventListener('change',e=>{
+ if(e.target.id==='measurementFrequency'){updateScheduleFields();updateSelectCaptions();appNavigation.remember();return;}
+
  if(e.target.id==='appearancePreset'){
   const palette=Appearance.palette(e.target.value);
   if(palette!==undefined)saveAppearance(palette);
