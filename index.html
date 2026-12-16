@@ -1022,7 +1022,10 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
 .dashboard-home .recent-footer{display:flex;justify-content:flex-end;border-top:1px solid var(--border);padding-top:8px;margin-top:10px}
 .dashboard-home .recent-footer .text-action{min-height:44px}
 @media(max-width:590px){
- .dashboard-home.has-records>.page-head .toolbar-flex{margin-top:12px}
+ .dashboard-home.has-records>.page-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+ .dashboard-home.has-records>.page-head .page-title{font-size:25px}
+ .dashboard-home.has-records>.page-head .toolbar-flex{width:auto;margin-top:0}
+ .dashboard-home.has-records>.page-head .btn{font-size:14px;padding-inline:10px}
 }
 @media(max-width:350px){
  .dashboard-home .overview-heading{flex-wrap:wrap;gap:4px 12px}
