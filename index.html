@@ -1022,10 +1022,7 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
 .dashboard-home .recent-footer{display:flex;justify-content:flex-end;border-top:1px solid var(--border);padding-top:8px;margin-top:10px}
 .dashboard-home .recent-footer .text-action{min-height:44px}
 @media(max-width:590px){
- .dashboard-home.has-records>.page-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
- .dashboard-home.has-records>.page-head .page-title{font-size:25px}
- .dashboard-home.has-records>.page-head .toolbar-flex{width:auto;margin-top:0}
- .dashboard-home.has-records>.page-head .btn{font-size:14px;padding-inline:10px}
+ .dashboard-home.has-records>.page-head .toolbar-flex{margin-top:12px}
 }
 @media(max-width:350px){
  .dashboard-home .overview-heading{flex-wrap:wrap;gap:4px 12px}
@@ -1103,7 +1100,13 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
 }
 </style>
 <link rel="stylesheet" href="./appearance.css?v=2.9.30" />
-<style>
+<style id="app-shortcuts-layout">
+@media(max-width:590px){
+ .dashboard-home.has-records>.page-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+ .dashboard-home.has-records>.page-head .page-title{font-size:25px}
+ .dashboard-home.has-records>.page-head .toolbar-flex{width:auto;margin-top:0}
+ .dashboard-home.has-records>.page-head .btn{font-size:14px;padding-inline:10px}
+}
 .app-shortcuts{display:flex;align-items:center;gap:4px;width:max-content;max-width:100%;margin:4px 0 8px;padding:0}
 .app-shortcuts a{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .app-shortcuts a:active{background:rgba(125,135,145,.22)}
