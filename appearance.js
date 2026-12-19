@@ -78,7 +78,7 @@ function section(value){
   '<input type="color" id="appearance-'+key+'" value="'+colors[key]+'" data-appearance-field="'+key+'">'+
   '<input type="text" id="appearance-hex-'+key+'" value="'+colors[key]+'" data-appearance-field="'+key+'" aria-label="Código hexadecimal — '+label+'" maxlength="7" spellcheck="false" autocapitalize="off" pattern="#[0-9a-fA-F]{6}"></div></div>'
  ).join('');
- return '<section class="card settings-section appearance-settings" aria-labelledby="appearanceHeading"><h2 id="appearanceHeading">Cores do aplicativo</h2>'+
+ return '<section class="card settings-section appearance-settings" aria-labelledby="appearanceHeading"><h2 id="appearanceHeading">Aparência</h2>'+
   '<p>Escolha uma paleta ou ajuste cada cor. As mudanças aparecem na hora e fazem parte do seu backup na nuvem.</p>'+
   '<div class="field"><label for="appearancePreset">Paleta</label><select id="appearancePreset">'+options+'<option value="custom" '+(preset==='custom'?'selected':'')+'>Personalizada</option></select></div>'+
   '<details class="help-extra appearance-details"><summary>Ajustar cada cor</summary><div class="appearance-grid">'+controls+'</div>'+
