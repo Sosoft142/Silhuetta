@@ -940,7 +940,6 @@ body{font-size:15px;line-height:1.55;background:#fcfafd}
 .mark img{width:100%;height:100%;object-fit:contain}
 .brand-sm .brand-symbol{width:26px;height:44px;object-fit:contain;border-radius:0;flex:none}
 .app-version{max-width:790px;margin:18px 0 0;padding:15px 0 3px;border-top:1px solid var(--border);text-align:center;color:var(--sub);font-size:12px;line-height:1.5}
-#installAppButton:disabled{opacity:.65;cursor:default;box-shadow:none}
 /* Form spacing follows the available card width on mobile and desktop. */
 #settingsForm,#measurementScheduleForm,#measurementCalendarForm{display:grid;gap:16px}
 #measurementCalendarForm .field{min-width:0}
@@ -1038,6 +1037,24 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
  *,*::before,*::after{animation:none!important;transition:none!important}
  #main details::details-content{transition:none!important}
 }
+
+.pwa-install{--pwa-border:var(--border);--pwa-surface:var(--theme-surface,#fff);--pwa-muted:var(--sub);--pwa-accent:var(--theme-accent,#b9507f);--pwa-on:var(--theme-on-accent,#fff)}
+/* Instalação — composição comum aos aplicativos, com as cores de cada tema. */
+.pwa-install{box-sizing:border-box;display:grid;gap:9px;margin:0 0 16px;padding:14px;border:1px solid var(--pwa-border,var(--line,#d8d4d0));border-radius:12px;background:var(--pwa-surface,var(--card,#fff));color:inherit;text-align:left}
+.pwa-install[hidden],.pwa-install-guide[hidden]{display:none!important}
+.pwa-install #pwa-install-title{font-family:inherit;font-size:15px;font-weight:600;line-height:1.3;margin:0;color:inherit}
+.pwa-install .pwa-install-status{font-size:13px;line-height:1.4;margin:0;color:var(--pwa-muted,var(--ink-soft,#666));overflow-wrap:anywhere}
+.pwa-install .pwa-install-action{box-sizing:border-box;display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:44px;padding:9px 12px;border:1px solid transparent;border-radius:9px;background:var(--pwa-accent,#6e2639);color:var(--pwa-on,#fff);font:inherit;font-size:13.5px;font-weight:600;line-height:1.3;cursor:pointer}
+.pwa-install .pwa-install-action:disabled{opacity:.65;cursor:default}
+.pwa-install .pwa-install-action:focus-visible{outline:2px solid var(--pwa-accent,#6e2639);outline-offset:2px}
+.pwa-install .pwa-install-action svg{width:18px;height:18px;flex:none}
+.pwa-install .pwa-install-guide{border-top:1px solid var(--pwa-border,var(--line,#d8d4d0));padding-top:10px;font-size:13px;line-height:1.46;color:var(--pwa-muted,var(--ink-soft,#666));overflow-wrap:anywhere}
+.pwa-install .pwa-install-guide strong{color:inherit;font-size:13px}
+.pwa-install .pwa-install-guide ol{padding-left:20px;margin:6px 0}
+.pwa-install .pwa-install-guide li+li{margin-top:4px}
+.pwa-install .pwa-install-guide p{font-size:12px;margin:8px 0 0;line-height:1.4;color:inherit}
+.settings-stack>.pwa-install{margin-bottom:0}
+
 </style>
 <style id="measurement-routine-layout">
 #measurementScheduleForm .field[hidden]{display:none!important}
@@ -1099,7 +1116,7 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
  .page-head .toolbar-flex .btn{max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="./appearance.css?v=2.9.30" />
+<link rel="stylesheet" href="./appearance.css?v=2.9.31" />
 <style id="app-shortcuts-layout">
 @media(max-width:590px){
  .dashboard-home.has-records>.page-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -1157,58 +1174,63 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
 </div>
 
 <input type="file" id="importFile" accept=".json,.csv,text/csv,application/json" hidden />
-<script src="./appearance.js?v=2.9.30"></script>
+<script src="./appearance.js?v=2.9.31"></script>
 <script src="./navigation.js"></script>
 <script>
 (()=>{'use strict';
 const Appearance=window.SilhuettaAppearance;
-const APP_VERSION='2.9.30';
+const APP_VERSION='2.9.31';
 const STORAGE_KEY='silhueta.app.v1', VERSION=7;
 const QUICK_METRIC_PREF_KEY='silhueta.ui.quickMetric';
 const MEASUREMENT_REMINDER_TIME_KEY='silhueta.ui.measurementReminderTime';
-// Keep installation state in memory: neither a missing prompt nor an accepted
-// request proves that an Android WebAPK is present on this device.
-let deferredInstallPrompt=null,installationPhase='waiting',installationEpoch=0;
-const installedDisplay=window.matchMedia('(display-mode: standalone)');
-function isRunningInstalled(){return installedDisplay.matches||navigator.standalone===true;}
-function installationInfo(){
- if(isRunningInstalled())return {label:'Aberto como aplicativo',message:'Você está usando o Silhuetta como aplicativo.',enabled:false};
- const phases={
-  waiting:{label:'Instalar Silhuetta',message:'O botão fica disponível quando o navegador permite instalar. Você pode continuar usando o site enquanto isso.'},
-  ready:{label:'Instalar Silhuetta',message:'Abra o Silhuetta pela lista de aplicativos. O navegador pedirá sua confirmação para instalar.',enabled:true},
-  prompting:{label:'Aguardando confirmação…',message:'Confirme ou cancele a instalação na janela do navegador.'},
-  requested:{label:'Instalação solicitada',message:'O pedido foi enviado ao navegador. Aguarde o ícone aparecer na lista de aplicativos; a criação do aplicativo pode levar alguns instantes.'},
-  dismissed:{label:'Instalar Silhuetta',message:'Você cancelou a instalação. O botão ficará disponível quando o navegador oferecer uma nova tentativa.'},
-  error:{label:'Instalar Silhuetta',message:'O navegador não conseguiu iniciar a instalação. Recarregue a página para tentar novamente.'}
- };
- return phases[installationPhase]||phases.waiting;
+/* Instalação PWA — ação única em Configurações; sem alterar dados ou preferências. */
+function createInstallPanel(headingTag){
+  var pending=null, phase='waiting', epoch=0;
+  var display=window.matchMedia ? window.matchMedia('(display-mode: standalone)') : null;
+  var installed=function(){return !!((display&&display.matches)||navigator.standalone===true);};
+  var download='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M12 7v7m-3-3 3 3 3-3m-4 6h2"/></svg>';
+  function state(){
+    if(installed())return {label:'Aplicativo instalado',status:'Você está usando o aplicativo instalado.',disabled:true};
+    if(phase==='prompting')return {label:'Aguardando confirmação…',status:'Confirme ou cancele a instalação na janela do navegador.',disabled:true};
+    if(pending)return {label:'Instalar aplicativo',status:'Instale para acessar diretamente pelo seu dispositivo.'};
+    if(phase==='requested')return {label:'Como instalar',status:'Instalação solicitada. Aguarde o ícone aparecer na lista de aplicativos.'};
+    if(phase==='dismissed')return {label:'Como instalar',status:'Instalação cancelada. Você pode consultar as instruções ou tentar novamente quando o navegador permitir.'};
+    if(phase==='error')return {label:'Como instalar',status:'Não foi possível iniciar a instalação. Consulte as instruções ou tente novamente.'};
+    return {label:'Como instalar',status:'Instale pelo menu do navegador. Consulte as instruções abaixo.'};
+  }
+  function guide(){
+    var ua=navigator.userAgent||'', ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    if(ios)return '<strong>iPhone ou iPad</strong><ol><li>Abra esta página no Safari.</li><li>Toque em Compartilhar.</li><li>Escolha Adicionar à Tela de Início e confirme.</li></ol>';
+    if(/Android/i.test(ua))return '<strong>Android</strong><ol><li>Abra esta página no navegador do aparelho, como o Chrome.</li><li>No menu de três pontos, escolha Instalar app ou Adicionar à tela inicial.</li><li>Confirme a instalação.</li></ol>';
+    return '<strong>Computador</strong><ol><li>Abra a página em um navegador compatível, como Chrome ou Edge.</li><li>Procure o ícone de instalação na barra de endereço ou a opção de instalar no menu do navegador.</li><li>Confirme a instalação.</li></ol>';
+  }
+  function html(){
+    var s=state(), tag=headingTag==='h2'?'h2':'h3';
+    return '<section id="pwa-install-panel" class="pwa-install" aria-labelledby="pwa-install-title"'+(installed()?' hidden':'')+'><'+tag+' id="pwa-install-title">Aplicativo</'+tag+'><p class="pwa-install-status" id="pwa-install-status" role="status" aria-live="polite">'+s.status+'</p><button type="button" class="pwa-install-action" data-pwa-install aria-describedby="pwa-install-status"'+(s.disabled?' disabled':'')+(!pending&&phase!=='prompting'?' aria-controls="pwa-install-guide" aria-expanded="false"':'')+'>'+download+'<span>'+s.label+'</span></button><div class="pwa-install-guide" id="pwa-install-guide" hidden>'+guide()+'<p>Se a opção não aparecer, abra o endereço fora do navegador interno de outro aplicativo. Os dados locais não são alterados por este botão.</p></div></section>';
+  }
+  function refresh(){
+    var panel=document.getElementById('pwa-install-panel');if(!panel)return;
+    var s=state(),b=panel.querySelector('[data-pwa-install]'),g=panel.querySelector('.pwa-install-guide');
+    panel.hidden=installed();panel.querySelector('.pwa-install-status').textContent=s.status;
+    b.disabled=!!s.disabled;b.querySelector('span').textContent=s.label;
+    if(pending||phase==='prompting'){g.hidden=true;b.removeAttribute('aria-expanded');b.removeAttribute('aria-controls');}
+    else{b.setAttribute('aria-controls','pwa-install-guide');b.setAttribute('aria-expanded',String(!g.hidden));}
+  }
+  async function activate(button){
+    if(installed()||phase==='prompting')return;
+    if(!pending){var g=button.closest('.pwa-install').querySelector('.pwa-install-guide');g.hidden=!g.hidden;button.setAttribute('aria-expanded',String(!g.hidden));return;}
+    var request=pending, mark=epoch;pending=null;phase='prompting';refresh();
+    try{await request.prompt();var choice=await request.userChoice;if(mark===epoch&&phase==='prompting')phase=choice&&choice.outcome==='accepted'?'requested':'dismissed';}
+    catch(error){if(mark===epoch&&phase==='prompting')phase='error';}
+    refresh();
+  }
+  window.addEventListener('beforeinstallprompt',function(event){event.preventDefault();if(installed())return;epoch++;pending=event;phase='ready';refresh();});
+  window.addEventListener('appinstalled',function(){epoch++;pending=null;phase='requested';refresh();});
+  if(display){if(display.addEventListener)display.addEventListener('change',refresh);else if(display.addListener)display.addListener(refresh);}
+  document.addEventListener('click',function(event){var b=event.target.closest&&event.target.closest('[data-pwa-install]');if(b){event.preventDefault();activate(b);}},true);
+  return {html:html,refresh:refresh};
 }
-function updateInstallControls(){
- const section=document.getElementById('appInstallSection');
- if(section&&section.hidden!==isRunningInstalled())section.outerHTML=installSection();
- const info=installationInfo(),control=document.getElementById('installAppButton'),status=document.getElementById('appInstallStatus');
- if(control){control.disabled=!info.enabled;control.innerHTML=ico('download',16)+esc(info.label);}
- if(status)status.textContent=info.message;
-}
-window.addEventListener('beforeinstallprompt',event=>{
- event.preventDefault();installationEpoch++;deferredInstallPrompt=event;installationPhase='ready';updateInstallControls();
-});
-window.addEventListener('appinstalled',()=>{
- // On Android this event may precede completion of the WebAPK installation.
- deferredInstallPrompt=null;installationPhase='requested';updateInstallControls();
-});
-installedDisplay.addEventListener?.('change',updateInstallControls);
-async function installApp(){
- if(!deferredInstallPrompt||!installationInfo().enabled)return;
- const prompt=deferredInstallPrompt,epoch=installationEpoch;deferredInstallPrompt=null;installationPhase='prompting';updateInstallControls();
- try{
-  await prompt.prompt();
-  const choice=await prompt.userChoice;
-  if(epoch===installationEpoch&&installationPhase==='prompting')installationPhase=choice.outcome==='accepted'?'requested':'dismissed';
- }catch(error){if(epoch===installationEpoch&&installationPhase==='prompting')installationPhase='error';}
- updateInstallControls();
-}
-function installSection(){if(isRunningInstalled())return '<div id="appInstallSection" hidden></div>';const info=installationInfo();return `<section id="appInstallSection" class="card settings-section"><h2>Instalar Silhuetta</h2><p id="appInstallStatus" role="status" aria-live="polite">${esc(info.message)}</p><div class="settings-links">${button(info.label,'download','installApp',`id="installAppButton" aria-describedby="appInstallStatus" ${info.enabled?'':'disabled'}`,'btn-primary')}</div><p class="small-muted">Se o menu do Chrome informar que o app já está instalado, mas não conseguir abri-lo, tente a instalação por este botão.</p></section>`;}
+ const installPanel=createInstallPanel('h2');
 /* Settings icon: Feather Icons (https://github.com/feathericons/feather).
 The MIT License (MIT)
 
@@ -1829,9 +1851,9 @@ function nutrition(){const m=macroValues(),w=ui.nutWeek,r=state.nutritionLogs[St
 }
 function settings(){const p=state.profile,hasDate=!!p.startDate,weekday=state.preferences.measurementWeekday;
  return heading('Configurações','Rotina, lembretes e preferências do aplicativo.')+
-  `<div class="settings-stack">${Appearance.section(state.preferences.appearance)}<section class="card settings-section routine-settings"><div class="card-head"><div><h2>Rotina de medições</h2><p id="measurementScheduleHelp">Escolha a frequência para acompanhar a próxima medição na tela inicial. O diário de nutrição usa períodos de 7 dias.</p></div></div><form id="measurementScheduleForm"><div class="field"><label for="measurementFrequency">Frequência das medições</label><select id="measurementFrequency" name="measurementFrequency">${Object.entries(MEASUREMENT_FREQUENCIES).map(([value,label])=>`<option value="${value}" ${state.preferences.measurementFrequency===value?'selected':''}>${label}</option>`).join('')}</select></div><div class="field"><label for="measurementWeekday">Dia das medições</label><select id="measurementWeekday" name="measurementWeekday" aria-describedby="measurementScheduleHelp"><option value="" ${weekday===null?'selected':''}>Não definido</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}" ${weekday===day?'selected':''}>${MEASUREMENT_WEEKDAYS[day]}</option>`).join('')}</select></div><div class="field"><label for="measurementAnchor">Primeira data da rotina</label><input class="input-highlight" type="date" id="measurementAnchor" name="measurementAnchor" value="${state.preferences.measurementAnchor||nowISO()}" /><small>Quinzenal: a cada ${FORTNIGHT_DAYS} dias. Mensal: no mesmo dia do mês, usando o último dia nos meses mais curtos.</small></div><div class="settings-summary"><span class="small-muted">${upcomingMeasurement()?measurementRoutineLabel()+' · próxima data: '+dateBR(upcomingMeasurement().date):'Nenhuma rotina definida.'}</span><button type="submit" class="btn btn-primary">${ico('check',16)} Salvar rotina</button></div></form>${measurementCalendarSection()}</section><section class="card settings-section"><div class="card-head"><div><h2>Data de início do projeto</h2><p>Opcional. Use apenas se quiser organizar o diário de Nutrição por semanas. As medições corporais têm datas independentes.</p></div></div>
+  `<div class="settings-stack">${installPanel.html()}${Appearance.section(state.preferences.appearance)}<section class="card settings-section routine-settings"><div class="card-head"><div><h2>Rotina de medições</h2><p id="measurementScheduleHelp">Escolha a frequência para acompanhar a próxima medição na tela inicial. O diário de nutrição usa períodos de 7 dias.</p></div></div><form id="measurementScheduleForm"><div class="field"><label for="measurementFrequency">Frequência das medições</label><select id="measurementFrequency" name="measurementFrequency">${Object.entries(MEASUREMENT_FREQUENCIES).map(([value,label])=>`<option value="${value}" ${state.preferences.measurementFrequency===value?'selected':''}>${label}</option>`).join('')}</select></div><div class="field"><label for="measurementWeekday">Dia das medições</label><select id="measurementWeekday" name="measurementWeekday" aria-describedby="measurementScheduleHelp"><option value="" ${weekday===null?'selected':''}>Não definido</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}" ${weekday===day?'selected':''}>${MEASUREMENT_WEEKDAYS[day]}</option>`).join('')}</select></div><div class="field"><label for="measurementAnchor">Primeira data da rotina</label><input class="input-highlight" type="date" id="measurementAnchor" name="measurementAnchor" value="${state.preferences.measurementAnchor||nowISO()}" /><small>Quinzenal: a cada ${FORTNIGHT_DAYS} dias. Mensal: no mesmo dia do mês, usando o último dia nos meses mais curtos.</small></div><div class="settings-summary"><span class="small-muted">${upcomingMeasurement()?measurementRoutineLabel()+' · próxima data: '+dateBR(upcomingMeasurement().date):'Nenhuma rotina definida.'}</span><button type="submit" class="btn btn-primary">${ico('check',16)} Salvar rotina</button></div></form>${measurementCalendarSection()}</section><section class="card settings-section"><div class="card-head"><div><h2>Data de início do projeto</h2><p>Opcional. Use apenas se quiser organizar o diário de Nutrição por semanas. As medições corporais têm datas independentes.</p></div></div>
  <form id="settingsForm">${dateField('startDate','Início do projeto',p.startDate)}<div class="settings-summary"><span class="small-muted">${hasDate?'Início atual: '+dateBR(p.startDate):'Nenhuma data definida. Você já pode registrar medidas.'}</span>${button('Salvar data','check','saveSettings','','btn-primary')}</div></form></section>
- <section class="card settings-section"><h2>Outras opções</h2><p>As preferências ficam junto das funções que você utiliza.</p><div class="settings-links">${button('Metas de nutrição','nutrition','go','data-view="nutrition"','btn-plain')}${button('Metas corporais','trends','go','data-view="trends"','btn-plain')}${button('Backups e ajuda','help','go','data-view="help"','btn-plain')}</div><details class="help-extra"><summary>Sobre os dados do perfil antigo</summary><p class="small-muted">Idade, altura, peso de referência e demais informações anteriores continuam preservados nos dados salvos e nos backups, mas não são exigidos para registrar medidas.</p></details></section>${installSection()}</div><footer class="app-version" aria-label="Versão do aplicativo">Silhuetta · Versão <span data-app-version>${APP_VERSION}</span></footer>`;
+ <section class="card settings-section"><h2>Outras opções</h2><p>As preferências ficam junto das funções que você utiliza.</p><div class="settings-links">${button('Metas de nutrição','nutrition','go','data-view="nutrition"','btn-plain')}${button('Metas corporais','trends','go','data-view="trends"','btn-plain')}${button('Backups e ajuda','help','go','data-view="help"','btn-plain')}</div><details class="help-extra"><summary>Sobre os dados do perfil antigo</summary><p class="small-muted">Idade, altura, peso de referência e demais informações anteriores continuam preservados nos dados salvos e nos backups, mas não são exigidos para registrar medidas.</p></details></section></div><footer class="app-version" aria-label="Versão do aplicativo">Silhuetta · Versão <span data-app-version>${APP_VERSION}</span></footer>`;
 }
 /* Sincronização de duas vias, por campo, preservando dados existentes e backups legados. */
 const GIST_ID_KEY='silhueta.gist.id.v1',TOKEN_KEY='silhueta.github.token.v2',GIST_FILENAME='silhueta.enc.json',SYNC_CONFIRM_KEY='silhueta.ui.lastSyncConfirmation';
@@ -2166,7 +2188,6 @@ document.addEventListener('click',e=>{const summary=e.target.closest('summary'),
  switch(act){
  case'toggleDashboardCustomization':{ui.favoritesOpen=!ui.favoritesOpen;const panel=document.getElementById('dashboardCustomization');if(panel){panel.hidden=!ui.favoritesOpen;el.setAttribute('aria-expanded',String(ui.favoritesOpen));if(ui.favoritesOpen)enterContent(panel);}break;}
  case'undoDelete':undoLastDeletion();break;
- case'installApp':installApp();break;
  case'resetAppearance':saveAppearance(null);break;
  case'inspectChartPoint':inspectHistoryPoint(el);break;
  case'openGuide':{const guide=document.querySelector('.anatomy-guide');if(guide){guide.open=true;guide.scrollIntoView({behavior:'instant',block:'start'});guide.querySelector('summary').focus()}break}
