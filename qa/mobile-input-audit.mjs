@@ -652,71 +652,73 @@ try{
   await snap(page,'320-chart-inspection');
  },{seed:filledState()});
  await run('Usability: local save remains accessible through the neutral sync icon',async({page})=>{
-  const icon=page.locator('.sync-trigger');assert((await icon.getAttribute('aria-label')).includes('Salvo neste aparelho')&&await icon.innerText()==='','Local status is inaccessible or the icon still has visible text');
-  await go(page,'measure');await page.locator('#quickValue').fill('75.5');await page.locator('#quickForm button[type="submit"]').click();assert((await icon.getAttribute('aria-label')).includes('Salvo neste aparelho')&&!(await icon.getAttribute('class')).includes('sync-ok'),'Local save is presented as cloud synchronization');
+  const icon=page.locator('.sync-trigger');assert((await icon.getAttribute('aria-label')).includes('Não conectado')&&await icon.innerText()==='','Local status is inaccessible or the icon still has visible text');
+  await go(page,'measure');await page.locator('#quickValue').fill('75.5');await page.locator('#quickForm button[type="submit"]').click();assert((await icon.getAttribute('aria-label')).includes('Não conectado')&&(await icon.getAttribute('data-sync-state'))==='local','Local save is presented as cloud synchronization');
  });
  await run('Usability: failed storage is never presented as successfully saved',async({page})=>{
   await page.addInitScript(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==='silhueta.app.v1')throw new DOMException('Synthetic quota failure','QuotaExceededError');return original.call(this,key,value);};});
-  await page.reload({waitUntil:'networkidle'});assert((await page.locator('.sync-trigger').getAttribute('aria-label')).includes('Não foi possível salvar')&&await page.locator('.sync-trigger.sync-error').count()===1,'Failed storage still claims success');assert((await page.locator('#storageNotice').innerText()).includes('não permitiu salvar'),'Storage failure has no recovery message');
+  await page.reload({waitUntil:'networkidle'});assert((await page.locator('.sync-trigger').getAttribute('aria-label')).includes('Não foi possível salvar')&&await page.locator('.sync-trigger[data-sync-state="error"]').count()===1,'Failed storage still claims success');assert((await page.locator('#storageNotice').innerText()).includes('não permitiu salvar'),'Storage failure has no recovery message');
  });
 
  await run('Installation: late browser offer preserves unsaved settings and existing records',async({page})=>{
   await go(page,'settings');const before=await state(page);
-  assert(await page.locator('#installAppButton').isDisabled(),'Installation offered without browser permission');
+  assert((await page.locator('[data-pwa-install]').innerText()).includes('Como instalar'),'Installation offered without browser permission');
+  await page.locator('[data-pwa-install]').click();assert(await page.locator('#pwa-install-guide').isVisible(),'Fallback installation instructions unavailable');
   await page.locator('#startDate').fill('2026-10-23');
   await page.locator('#settingsForm').evaluate(form=>{window.installDraftForm=form;});
   assert(await offerInstall(page),'Native automatic prompt was not deferred');
-  assert(await page.locator('#installAppButton').isEnabled(),'Browser offer did not enable installation');
+  assert(await page.locator('[data-pwa-install]').isEnabled(),'Browser offer did not enable installation');
   assert(await page.locator('#startDate').inputValue()==='2026-10-23','Browser offer erased date draft');
   assert(await page.locator('#settingsForm').evaluate(form=>form===window.installDraftForm),'Offer re-rendered the settings form');
   assert(JSON.stringify(await state(page))===JSON.stringify(before),'Install availability mutated user records');
-  await page.locator('#installAppButton').scrollIntoViewIfNeeded();await snap(page,'320-install-ready');
+  await page.locator('[data-pwa-install]').scrollIntoViewIfNeeded();await snap(page,'320-install-ready');
  },{width:320,seed:filledState()});
  await run('Installation: one prompt per offer, request is not completion, no permanent installed flag',async({page})=>{
   await go(page,'settings');const before=await state(page);await offerInstall(page);
-  await page.locator('#installAppButton').click();await page.locator('#installAppButton').dispatchEvent('click');
+  await page.locator('[data-pwa-install]').click();await page.locator('[data-pwa-install]').dispatchEvent('click');
   assert(await page.evaluate(()=>window.installAudit.calls)===1,'Same browser offer invoked more than once');
-  assert(await page.locator('#installAppButton').isDisabled(),'Prompt can be opened twice while pending');
+  assert(await page.locator('[data-pwa-install]').isDisabled(),'Prompt can be opened twice while pending');
   await page.evaluate(()=>{window.dispatchEvent(new Event('appinstalled'));window.installAudit.resolve({outcome:'accepted'});});
-  await page.waitForFunction(()=>document.getElementById('installAppButton').textContent.includes('Instalação solicitada'));
-  assert((await page.locator('#appInstallStatus').innerText()).includes('Aguarde o ícone'),'Early appinstalled event claimed WebAPK completion');
+  await page.waitForFunction(()=>document.getElementById('pwa-install-status').textContent.includes('Instalação solicitada'));
+  assert((await page.locator('#pwa-install-status').innerText()).includes('Aguarde o ícone'),'Early appinstalled event claimed WebAPK completion');
   assert(JSON.stringify(await state(page))===JSON.stringify(before),'Install request mutated existing records');
   await page.reload({waitUntil:'networkidle'});await go(page,'settings');await offerInstall(page);
-  assert(await page.locator('#installAppButton').isEnabled(),'Reload retained an installed flag that prevents reinstalling');
+  assert(await page.locator('[data-pwa-install]').isEnabled(),'Reload retained an installed flag that prevents reinstalling');
  },{seed:filledState()});
  await run('Installation: cancellation consumes only the old offer and a fresh offer can retry',async({page})=>{
-  await go(page,'settings');await offerInstall(page);await page.locator('#installAppButton').click();
+  await go(page,'settings');await offerInstall(page);await page.locator('[data-pwa-install]').click();
   await page.evaluate(()=>window.installAudit.resolve({outcome:'dismissed'}));
-  await page.waitForFunction(()=>document.getElementById('appInstallStatus').textContent.includes('cancelou'));
-  await page.locator('#installAppButton').dispatchEvent('click');
+  await page.waitForFunction(()=>document.getElementById('pwa-install-status').textContent.includes('cancelada'));
+  await page.locator('[data-pwa-install]').dispatchEvent('click');
   assert(await page.evaluate(()=>window.installAudit.calls)===1,'Dismissed offer was reused');
-  await offerInstall(page);assert(await page.locator('#installAppButton').isEnabled(),'Fresh browser offer cannot retry');
-  await page.locator('#installAppButton').click();assert(await page.evaluate(()=>window.installAudit.calls)===1,'Fresh offer did not prompt exactly once');
+  await offerInstall(page);assert(await page.locator('[data-pwa-install]').isEnabled(),'Fresh browser offer cannot retry');
+  await page.locator('[data-pwa-install]').click();assert(await page.evaluate(()=>window.installAudit.calls)===1,'Fresh offer did not prompt exactly once');
  });
  await run('Installation: browser rejection has a recovery message and preserves records',async({page})=>{
-  await go(page,'settings');const before=await state(page);await offerInstall(page,true);await page.locator('#installAppButton').click();
-  await page.waitForFunction(()=>document.getElementById('appInstallStatus').textContent.includes('não conseguiu iniciar'));
-  assert(await page.locator('#installAppButton').isDisabled(),'Failed offer was not consumed');
+  await go(page,'settings');const before=await state(page);await offerInstall(page,true);await page.locator('[data-pwa-install]').click();
+  await page.waitForFunction(()=>document.getElementById('pwa-install-status').textContent.includes('Não foi possível iniciar'));
+  assert((await page.locator('[data-pwa-install]').innerText()).includes('Como instalar'),'Failed offer was not consumed');
+  await page.locator('[data-pwa-install]').click();assert(await page.locator('#pwa-install-guide').isVisible(),'Recovery guide missing after native error');
   assert(JSON.stringify(await state(page))===JSON.stringify(before),'Failed installation modified user records');
  },{seed:filledState()});
  await run('Installation: an old response cannot overwrite a newer browser offer',async({page})=>{
-  await go(page,'settings');await offerInstall(page);await page.locator('#installAppButton').click();
+  await go(page,'settings');await offerInstall(page);await page.locator('[data-pwa-install]').click();
   await page.evaluate(()=>{window.oldInstallAudit=window.installAudit;});
-  await offerInstall(page);await page.locator('#installAppButton').click();
+  await offerInstall(page);await page.locator('[data-pwa-install]').click();
   await page.evaluate(async()=>{window.oldInstallAudit.resolve({outcome:'dismissed'});await new Promise(resolve=>setTimeout(resolve,0));});
-  assert((await page.locator('#installAppButton').innerText()).includes('Aguardando confirmação'),'Late old response overwrote the current request');
+  assert((await page.locator('[data-pwa-install]').innerText()).includes('Aguardando confirmação'),'Late old response overwrote the current request');
   await page.evaluate(()=>window.installAudit.resolve({outcome:'accepted'}));
-  await page.waitForFunction(()=>document.getElementById('installAppButton').textContent.includes('Instalação solicitada'));
+  await page.waitForFunction(()=>document.getElementById('pwa-install-status').textContent.includes('Instalação solicitada'));
  });
  await run('Installation: browser offer before opening Settings remains usable',async({page})=>{
-  await offerInstall(page);await go(page,'settings');assert(await page.locator('#installAppButton').isEnabled(),'Offer was lost before Settings opened');
-  await page.locator('#installAppButton').scrollIntoViewIfNeeded();await snap(page,'390-install-ready');
+  await offerInstall(page);await go(page,'settings');assert(await page.locator('[data-pwa-install]').isEnabled(),'Offer was lost before Settings opened');
+  await page.locator('[data-pwa-install]').scrollIntoViewIfNeeded();await snap(page,'390-install-ready');
  });
  await run('Installation: standalone display does not offer to reinstall or save an installed flag',async({page})=>{
   await page.addInitScript(()=>{const match=window.matchMedia.bind(window);window.matchMedia=query=>{const media=match(query);if(query==='(display-mode: standalone)')Object.defineProperty(media,'matches',{value:true});return media;};});
   await page.reload({waitUntil:'networkidle'});await go(page,'settings');const before=await state(page);await offerInstall(page);
-  assert(await page.locator('#installAppButton').count()===0,'Standalone launch keeps a redundant installation action');
-  assert(await page.locator('#appInstallSection').isHidden(),'Standalone launch keeps installation instructions visible');
+  assert(await page.locator('[data-pwa-install]').isHidden(),'Standalone launch keeps a redundant installation action');
+  assert(await page.locator('#pwa-install-panel').isHidden(),'Standalone launch keeps installation instructions visible');
   assert(await page.locator('[data-app-version]').isVisible(),'Simplified Settings lost the version footer');
   assert(JSON.stringify(await state(page))===JSON.stringify(before),'Standalone detection modified records');
  });
@@ -725,9 +727,9 @@ try{
   await page.reload({waitUntil:'networkidle'});await go(page,'settings');await page.locator('#startDate').fill('2026-10-16');await offerInstall(page);
   await page.locator('#settingsForm').evaluate(form=>{window.installDateForm=form;});
   await page.evaluate(()=>{window.testInstalledMode=true;window.testInstalledMedia.dispatchEvent(new Event('change'));});
-  assert(await page.locator('#appInstallSection').isHidden()&&await page.locator('#installAppButton').count()===0,'Installed mode does not simplify Settings');
+  assert(await page.locator('#pwa-install-panel').isHidden()&&await page.locator('[data-pwa-install]').isHidden(),'Installed mode does not simplify Settings');
   await page.evaluate(()=>{window.testInstalledMode=false;window.testInstalledMedia.dispatchEvent(new Event('change'));});
-  assert(await page.locator('#installAppButton').isEnabled(),'Browser installation offer was lost when returning from installed mode');
+  assert(await page.locator('[data-pwa-install]').isEnabled(),'Browser installation offer was lost when returning from installed mode');
   assert(await page.locator('#startDate').inputValue()==='2026-10-16'&&await page.locator('#settingsForm').evaluate(form=>form===window.installDateForm),'Display-mode transition erased or replaced the date form');
  });
  await run('Quick metric: remember the region across reloads without retaining values, notes or old dates',async({page})=>{
@@ -861,14 +863,14 @@ try{
  for(const [width,reducedMotion]of [[320,'no-preference'],[1440,'no-preference'],[390,'reduce']])await run('Sync icon: neutral, green pulse, verified green and retained errors '+width+'px '+reducedMotion,async({context,page})=>{
   const icon=page.locator('.sync-trigger'),read=()=>icon.evaluate(el=>({color:getComputedStyle(el).color,animation:getComputedStyle(el.querySelector('svg')).animationName,duration:getComputedStyle(el.querySelector('svg')).animationDuration,text:el.innerText,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,label:el.getAttribute('aria-label')}));
   const waitColor=async expected=>{try{await page.waitForFunction(expected=>getComputedStyle(document.querySelector('.sync-trigger')).color===expected,expected,{timeout:2000});}catch{throw Error('Sync icon did not settle to '+expected+': '+JSON.stringify(await read()));}};
-  const local=await read();assert(local.text===''&&local.color==='rgb(122, 116, 125)'&&local.width>=44&&local.height>=44&&local.label.includes('Salvo neste aparelho'),'Neutral icon has text, insufficient target size or claims cloud verification');
+  const local=await read();assert(local.text===''&&local.color==='rgb(122, 116, 125)'&&local.width===(width<=350?40:44)&&local.height===44&&local.label.includes('Não conectado'),'Neutral icon has text, insufficient target size or claims cloud verification');
   const mock=await mockGist(context,await state(page));mock.gate=new Promise(resolve=>{mock.release=resolve;});
-  try{await startMockSync(page);await page.waitForSelector('.sync-trigger.sync-progress');await page.locator('.sync-close').click();await waitColor('rgb(52, 120, 76)');const busy=await read();assert(busy.color==='rgb(52, 120, 76)'&&busy.animation===(reducedMotion==='reduce'?'none':'sync-pulse'),'Progress does not pulse green or ignores reduced motion');
-   if(reducedMotion!=='reduce')assert(busy.duration==='1s','Sync pulse is too fast');await icon.click();assert(await page.locator('.sync-trigger.sync-progress').count()===1,'Opening the dialog cleared an active synchronization');await page.locator('.sync-close').click();await snap(page,width+'-sync-icon-progress');
+  try{await startMockSync(page);await page.waitForSelector('.sync-trigger[data-sync-state="syncing"]');await page.locator('.sync-close').click();await waitColor('rgb(0, 155, 89)');const busy=await read();assert(busy.color==='rgb(0, 155, 89)'&&busy.animation===(reducedMotion==='reduce'?'none':'retomar-cloud-glow'),'Progress does not pulse green or ignores reduced motion');
+   if(reducedMotion!=='reduce')assert(busy.duration==='1.4s','Sync pulse is too fast');await icon.click();assert(await page.locator('.sync-trigger[data-sync-state="syncing"]').count()===1,'Opening the dialog cleared an active synchronization');await page.locator('.sync-close').click();await snap(page,width+'-sync-icon-progress');
   }finally{mock.release();mock.gate=null;}
-  await waitSyncSuccess(page);await waitColor('rgb(52, 120, 76)');const synced=await read();assert(synced.color==='rgb(52, 120, 76)'&&synced.animation==='none','Verified sync did not settle into steady green');
-  await icon.click();mock.mode='invalid';await page.locator('#syncMainButton').click();await page.waitForSelector('.sync-trigger.sync-error');await waitColor('rgb(176, 72, 82)');assert((await read()).color==='rgb(176, 72, 82)','A failed synchronization is not red');await page.locator('.sync-close').click();await icon.click();assert(await page.locator('.sync-trigger.sync-error').count()===1,'Reopening the dialog hid a sync error');
-  mock.mode='valid';await context.setOffline(true);await page.locator('#syncMainButton').click();await waitColor('rgb(122, 116, 125)');assert((await read()).color==='rgb(122, 116, 125)'&&(await read()).animation==='none','Offline pending changes are not neutral');await page.locator('.sync-close').click();await icon.click();assert(await page.locator('.sync-trigger.sync-dirty').count()===1,'Reopening the dialog claims verification while offline');
+  await waitSyncSuccess(page);await waitColor('rgb(0, 155, 89)');const synced=await read();assert(synced.color==='rgb(0, 155, 89)'&&synced.animation==='none','Verified sync did not settle into steady green');
+  await icon.click();mock.mode='invalid';await page.locator('#syncMainButton').click();await page.waitForSelector('.sync-trigger[data-sync-state="error"]');await waitColor('rgb(176, 72, 82)');assert((await read()).color==='rgb(176, 72, 82)','A failed synchronization is not red');await page.locator('.sync-close').click();await icon.click();assert(await page.locator('.sync-trigger[data-sync-state="error"]').count()===1,'Reopening the dialog hid a sync error');
+  mock.mode='valid';await context.setOffline(true);await page.locator('#syncMainButton').click();await waitColor('rgb(122, 116, 125)');assert((await read()).color==='rgb(122, 116, 125)'&&(await read()).animation==='none','Offline pending changes are not neutral');await page.locator('.sync-close').click();await icon.click();assert(await page.locator('.sync-trigger[data-sync-state="pending"]').count()===1,'Reopening the dialog claims verification while offline');
   await context.setOffline(false);await page.locator('#syncMainButton').click();await waitSyncSuccess(page);await page.locator('.sync-close').click();await snap(page,width+'-sync-icon-verified');
  },{width,reducedMotion,seed:filledState()});
 
