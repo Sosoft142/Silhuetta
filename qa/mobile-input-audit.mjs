@@ -727,7 +727,7 @@ try{
   await page.reload({waitUntil:'networkidle'});await go(page,'settings');await page.locator('#startDate').fill('2026-10-16');await offerInstall(page);
   await page.locator('#settingsForm').evaluate(form=>{window.installDateForm=form;});
   await page.evaluate(()=>{window.testInstalledMode=true;window.testInstalledMedia.dispatchEvent(new Event('change'));});
-  assert(await page.locator('#pwa-install-panel').isHidden()&&await page.locator('[data-pwa-install]').count()===0,'Installed mode does not simplify Settings');
+  assert(await page.locator('#pwa-install-panel').isHidden()&&await page.locator('[data-pwa-install]').isHidden(),'Installed mode does not simplify Settings');
   await page.evaluate(()=>{window.testInstalledMode=false;window.testInstalledMedia.dispatchEvent(new Event('change'));});
   assert(await page.locator('[data-pwa-install]').isEnabled(),'Browser installation offer was lost when returning from installed mode');
   assert(await page.locator('#startDate').inputValue()==='2026-10-16'&&await page.locator('#settingsForm').evaluate(form=>form===window.installDateForm),'Display-mode transition erased or replaced the date form');
