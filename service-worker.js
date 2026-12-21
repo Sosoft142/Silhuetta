@@ -1,6 +1,6 @@
-const VERSION='silhueta-app-v2.9.33';
+const VERSION='silhueta-app-v2.9.34';
 const CACHE_PREFIX='silhueta-app-v';
-const CORE=['./index.html','./navigation.js','./appearance.js?v=2.9.33','./appearance.css?v=2.9.33','./manifest.webmanifest','./icons/brand-mark.svg','./icons/icon.svg','./icons/apple-touch-icon-v21.png','./icons/icon-192-v21.png','./icons/icon-512-v21.png','./icons/icon-maskable-512-v21.png'];
+const CORE=['./index.html','./suite-ui.css','./suite-ui.js','./navigation.js','./appearance.js?v=2.9.34','./appearance.css?v=2.9.34','./manifest.webmanifest','./icons/brand-mark.svg','./icons/icon.svg','./icons/apple-touch-icon-v21.png','./icons/icon-192-v21.png','./icons/icon-512-v21.png','./icons/icon-maskable-512-v21.png'];
 const APP_SCOPE=new URL(self.registration.scope);
 const MANIFEST_URL=new URL('./manifest.webmanifest',APP_SCOPE).href;
 const INDEX_URL=new URL('./index.html',APP_SCOPE);
@@ -17,7 +17,7 @@ async function networkFirst(request,cacheKey,fetchOptions){
 self.addEventListener('fetch',e=>{
   const req=e.request;
   const url=new URL(req.url);
-  if(req.method!=='GET'||url.origin!==APP_SCOPE.origin||!url.pathname.startsWith(APP_SCOPE.pathname))return;
+  if(req.method!=='GET'||req.headers?.has('authorization')||url.origin!==APP_SCOPE.origin||!url.pathname.startsWith(APP_SCOPE.pathname))return;
   if(url.pathname===new URL(MANIFEST_URL).pathname){
     // Installed WebAPKs may still request an older versioned URL. Always refresh
     // installation metadata from the network and keep one canonical offline copy.
