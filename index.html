@@ -1122,7 +1122,7 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
  .page-head .toolbar-flex .btn{max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="./appearance.css?v=2.9.37" />
+<link rel="stylesheet" href="./appearance.css?v=2.9.38" />
 <style id="app-shortcuts-layout">
 @media(max-width:590px){
  .dashboard-home.has-records>.page-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -1181,12 +1181,12 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
 </div>
 
 <input type="file" id="importFile" accept=".json,.csv,text/csv,application/json" hidden />
-<script src="./appearance.js?v=2.9.37"></script>
+<script src="./appearance.js?v=2.9.38"></script>
 <script src="./navigation.js"></script>
 <script>
 (()=>{'use strict';
 const Appearance=window.SilhuettaAppearance;
-const APP_VERSION='2.9.37';
+const APP_VERSION='2.9.38';
 const STORAGE_KEY='silhueta.app.v1', VERSION=7;
 const QUICK_METRIC_PREF_KEY='silhueta.ui.quickMetric';
 const MEASUREMENT_REMINDER_TIME_KEY='silhueta.ui.measurementReminderTime';
@@ -1415,7 +1415,7 @@ function normalizeNavigationScreen(raw={}){
 function captureNavigationScreen(){return normalizeNavigationScreen({...ui,openDetails:[...document.querySelectorAll('#main details[id][open]')].map(el=>el.id)});}
 function navigationFormContext(screen){return screen.view+(screen.view==='measure'?':'+screen.measureMode+':'+(screen.editEntryId||'new'):screen.view==='nutrition'?':'+screen.nutWeek:'');}
 function mayLeaveNavigation(from,to){
- const leavingToken=from.layer==='sync'&&to.layer!=='sync'&&!document.getElementById('syncConnectArea').hidden&&!!document.getElementById('gistToken')?.value.trim();
+ const leavingToken=from.layer==='sync'&&to.layer!=='sync'&&RetomarSuite.hasCredentialDraft(document.getElementById('syncConnectArea'));
  const closingEditor=from.layer==='editor'&&!['editor','sync','drawer'].includes(to.layer)&&pendingFormChanges();
  return !(leavingToken||closingEditor||(navigationFormContext(from.screen)!==navigationFormContext(to.screen)&&pendingFormChanges()))||confirm('Há alterações não salvas neste formulário. Deseja sair sem salvá-las?');
 }
@@ -1501,7 +1501,7 @@ swipeSurface.addEventListener('touchend',event=>{
  finally{swipeEntryOffset=0;}
  if(ui.view===start.view)slideTabFrom(offset);
 },{passive:false});
-window.addEventListener('beforeunload',event=>{if(pendingFormChanges()||(!document.getElementById('syncModal').hidden&&!document.getElementById('syncConnectArea').hidden&&document.getElementById('gistToken').value.trim())){event.preventDefault();event.returnValue='';}});
+window.addEventListener('beforeunload',event=>{if(pendingFormChanges()||(!document.getElementById('syncModal').hidden&&RetomarSuite.hasCredentialDraft(document.getElementById('syncConnectArea')))){event.preventDefault();event.returnValue='';}});
 document.addEventListener('toggle',event=>{if(event.target.matches?.('#main details'))appNavigation?.remember();},true);
 
 function rememberQuickMetric(metric){if(!METRIC_KEYS.includes(metric))return;ui.quickMetric=metric;localWrite(QUICK_METRIC_PREF_KEY,metric);}
@@ -1864,7 +1864,7 @@ output.meta.updatedAt=new Date(Math.max(Date.parse(local.meta.updatedAt)||0,Date
 function syncComparable(d){return JSON.stringify({fields:Object.entries(flattenSyncFields(d)).sort((a,b)=>a[0].localeCompare(b[0])),clock:Object.entries(d.meta?.clock||{}).sort((a,b)=>a[0].localeCompare(b[0]))})}
 function commitSyncState(data){state=normalizeStateData(data);persist({keepSync:true,preserveTimestamp:true,suppressSync:true});lastSyncSnapshot=makeSyncSnapshot();render();}
 function hasTokenSaved(){return !!(localRead(TOKEN_KEY)||gistSessionToken)}
-function showSync(){if(!document.getElementById('syncModal').hidden)return;document.getElementById('syncModal').hidden=false;document.body.classList.add('sync-open');const token=localRead(TOKEN_KEY),input=document.getElementById('gistToken');input.value='';document.getElementById('gistOriginal').value='';input.placeholder=token?'Token já conectado neste dispositivo':'Cole seu token clássico aqui';document.getElementById('gistRemember').checked=true;document.getElementById('syncConnectArea').hidden=hasTokenSaved()&&syncStateKind!=='error';document.getElementById('syncMainButton').textContent=hasTokenSaved()?'Sincronizar agora':'Conectar e sincronizar';if(gistBusy)setSyncState('Conferindo nuvem…','progress');else if(!['error','dirty'].includes(syncStateKind)){if(syncVerifiedAt)setSyncState('Nuvem verificada neste aparelho','ok');else if(hasTokenSaved())setSyncState('Aguardando confirmação da nuvem','ready');else setSyncState('Não conectado');}updateLastSyncConfirmation();(hasTokenSaved()?document.getElementById('syncMainButton'):input).focus({preventScroll:true});}
+function showSync(){if(!document.getElementById('syncModal').hidden)return;document.getElementById('syncModal').hidden=false;document.body.classList.add('sync-open');const token=localRead(TOKEN_KEY),input=document.getElementById('gistToken');input.value='';document.getElementById('gistOriginal').value='';input.placeholder=token?'Token já conectado neste dispositivo':'Cole seu token clássico aqui';document.getElementById('gistRemember').checked=true;document.getElementById('syncConnectArea').hidden=hasTokenSaved()&&syncStateKind!=='error';document.getElementById('syncMainButton').textContent=hasTokenSaved()?'Sincronizar agora':'Conectar e sincronizar';if(gistBusy)setSyncState('Conferindo nuvem…','progress');else if(!['error','dirty'].includes(syncStateKind)){if(syncVerifiedAt)setSyncState('Nuvem verificada neste aparelho','ok');else if(hasTokenSaved())setSyncState('Aguardando confirmação da nuvem','ready');else setSyncState('Não conectado');}updateLastSyncConfirmation();document.querySelector('#syncModal .sync-close')?.focus({preventScroll:true});}
 function hideSync(){const modal=document.getElementById('syncModal');if(modal.hidden)return;modal.hidden=true;document.getElementById('gistOriginal').value='';document.getElementById('gistToken').value='';document.body.classList.remove('sync-open');document.getElementById('syncTrigger')?.focus({preventScroll:true});}
 function openSync(){appNavigation.open('sync');}
 function closeSync(){if(appNavigation.layer==='sync')appNavigation.close();else hideSync();}
@@ -1917,7 +1917,7 @@ function refreshSyncIfNeeded(){if(!hasTokenSaved()||document.hidden||Date.now()-
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSyncIfNeeded()});window.addEventListener('online',()=>{if(hasTokenSaved())syncNow('online')});window.addEventListener('focus',()=>{if(hasTokenSaved())refreshSyncIfNeeded()});setInterval(()=>{if(hasTokenSaved()&&!document.hidden)refreshSyncIfNeeded()},45000);
 async function gistCopyBackup(){const t=JSON.stringify({app:'Silhuetta',exportDate:nowISO(),data:state},null,2);try{await navigator.clipboard.writeText(t);gistStatus('Backup JSON copiado para a área de transferência. Contém seus dados em texto legível.');toast('Backup copiado.')}catch(e){gistStatus('Não foi possível copiar. Use Como usar → Baixar backup JSON.',true)}}
 function gistRestoreBackup(){gistStatus('Use Como usar → Importar backup JSON para restaurar um arquivo.',false)}
-function gistRemoveToken(){if(!confirm('Desconectar este aparelho da sincronização? Os dados locais serão preservados.'))return;gistConnectionEpoch++;clearTimeout(syncDebounce);syncPending=false;localRemove(TOKEN_KEY);cloudKey.clear();gistSessionToken='';syncVerifiedAt=0;clearLastSyncConfirmation();document.getElementById('syncConnectArea').hidden=false;document.getElementById('gistToken').value='';document.getElementById('syncMainButton').textContent='Conectar e sincronizar';setSyncState('Não conectado');gistStatus('Desconectado. Os dados locais foram mantidos.')}
+function gistRemoveToken(){if(!confirm('Desconectar este aparelho da sincronização? Os dados locais serão preservados.'))return;gistConnectionEpoch++;clearTimeout(syncDebounce);syncPending=false;localRemove(TOKEN_KEY);cloudKey.clear();gistSessionToken='';syncVerifiedAt=0;clearLastSyncConfirmation();document.getElementById('syncConnectArea').hidden=false;document.getElementById('gistToken').value='';document.getElementById('gistOriginal').value='';document.getElementById('syncMainButton').textContent='Conectar e sincronizar';setSyncState('Não conectado');gistStatus('Desconectado. Os dados locais foram mantidos.')}
 function help(){return heading('Como usar','O essencial para registrar seus dados com segurança e entender os resultados.')+
  `<section class="howto-steps"><article class="howto-step"><span class="howto-num">1</span><div><h2>Comece por uma medição</h2><p>Em <strong>Medidas</strong>, escolha uma região, informe o valor e a data. Outros dados são opcionais.</p><button class="text-action" data-action="go" data-view="measure">Registrar medida ${ico('chevron',15)}</button></div></article><article class="howto-step"><span class="howto-num">2</span><div><h2>Consulte e ajuste os registros</h2><p>O histórico em <strong>Medidas</strong> permite consultar, editar ou excluir cada registro separadamente. Após excluir, você tem dez segundos para desfazer. O guia anatômico está disponível quando precisar.</p><button class="text-action" data-action="go" data-view="measure" data-measure-section="history">Consultar histórico ${ico('chevron',15)}</button></div></article><article class="howto-step"><span class="howto-num">3</span><div><h2>Observe a evolução</h2><p>Em <strong>Evolução</strong>, os gráficos usam somente registros reais. Em Configurações, escolha medições semanais, quinzenais ou mensais. Você também pode definir metas opcionais de peso, cintura e quadril.</p><button class="text-action" data-action="go" data-view="trends">Ver evolução ${ico('chevron',15)}</button></div></article></section>`+
  `<div class="help-bottom"><article class="card"><h2>Entenda os números</h2><div class="glossary-row"><strong>Medidas anteriores</strong><span>Referências do antigo perfil são preservadas, mas não geram medições.</span></div><div class="glossary-row"><strong>Peso medido</strong><span>Uma pesagem salva com sua própria data, independente da semana.</span></div><div class="glossary-row"><strong>Relação cintura/quadril</strong><span>Cintura dividida pelo quadril; compare preferencialmente valores medidos na mesma data.</span></div><div class="glossary-row"><strong>Metas opcionais</strong><span>Configure alimentação em Nutrição e objetivos corporais em Evolução.</span></div></article>
@@ -2206,7 +2206,7 @@ setSidebarCollapsed(localRead(SIDEBAR_PREF_KEY)==='1');persist({preserveTimestam
 <script>document.addEventListener('keydown',e=>{
  const measureTab=e.target.closest('.measurement-tabs [role="tab"]');if(measureTab&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const section=e.key==='Home'?'register':e.key==='End'?'history':measureTab.dataset.section==='register'?'history':'register';const nextTab=document.getElementById(section==='history'?'measureHistoryTab':'measureRegisterTab');nextTab?.click();nextTab?.focus();return;}
  if(e.key==='Escape'){e.preventDefault();if(!document.getElementById('syncModal').hidden)document.querySelector('[data-action=closeSync]').click();else if(!document.getElementById('mobileDrawer').hidden)document.querySelector('#mobileDrawer [data-action=closeDrawer]')?.click();return;}
- const drawer=document.getElementById('mobileDrawer'),sync=document.getElementById('syncModal'),active=!sync.hidden?sync.querySelector('.sync-dialog'):drawer&&!drawer.hidden&&!drawer.inert?drawer.querySelector('.mobile-drawer-panel'):null;if(e.key==='Tab'&&active){const items=[...active.querySelectorAll('button:not([disabled]),input:not([disabled]),a[href]')].filter(el=>el.getClientRects().length);if(!items.length)return;const first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
+ const drawer=document.getElementById('mobileDrawer'),sync=document.getElementById('syncModal'),active=!sync.hidden?sync.querySelector('.sync-dialog'):drawer&&!drawer.hidden&&!drawer.inert?drawer.querySelector('.mobile-drawer-panel'):null;if(e.key==='Tab'&&active)RetomarSuite.trapDialogTab(e,active);
 });</script>
 <script>if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) { navigator.serviceWorker.register("./service-worker.js",{scope:"./",updateViaCache:"none"}).catch(error=>console.warn("Silhuetta: não foi possível ativar os recursos offline.",error)); }</script>
 </body>
