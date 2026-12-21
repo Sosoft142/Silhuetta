@@ -662,61 +662,63 @@ try{
 
  await run('Installation: late browser offer preserves unsaved settings and existing records',async({page})=>{
   await go(page,'settings');const before=await state(page);
-  assert(await page.locator('#installAppButton').isDisabled(),'Installation offered without browser permission');
+  assert((await page.locator('[data-pwa-install]').innerText()).includes('Como instalar'),'Installation offered without browser permission');
+  await page.locator('[data-pwa-install]').click();assert(await page.locator('#pwa-install-guide').isVisible(),'Fallback installation instructions unavailable');
   await page.locator('#startDate').fill('2026-10-23');
   await page.locator('#settingsForm').evaluate(form=>{window.installDraftForm=form;});
   assert(await offerInstall(page),'Native automatic prompt was not deferred');
-  assert(await page.locator('#installAppButton').isEnabled(),'Browser offer did not enable installation');
+  assert(await page.locator('[data-pwa-install]').isEnabled(),'Browser offer did not enable installation');
   assert(await page.locator('#startDate').inputValue()==='2026-10-23','Browser offer erased date draft');
   assert(await page.locator('#settingsForm').evaluate(form=>form===window.installDraftForm),'Offer re-rendered the settings form');
   assert(JSON.stringify(await state(page))===JSON.stringify(before),'Install availability mutated user records');
-  await page.locator('#installAppButton').scrollIntoViewIfNeeded();await snap(page,'320-install-ready');
+  await page.locator('[data-pwa-install]').scrollIntoViewIfNeeded();await snap(page,'320-install-ready');
  },{width:320,seed:filledState()});
  await run('Installation: one prompt per offer, request is not completion, no permanent installed flag',async({page})=>{
   await go(page,'settings');const before=await state(page);await offerInstall(page);
-  await page.locator('#installAppButton').click();await page.locator('#installAppButton').dispatchEvent('click');
+  await page.locator('[data-pwa-install]').click();await page.locator('[data-pwa-install]').dispatchEvent('click');
   assert(await page.evaluate(()=>window.installAudit.calls)===1,'Same browser offer invoked more than once');
-  assert(await page.locator('#installAppButton').isDisabled(),'Prompt can be opened twice while pending');
+  assert(await page.locator('[data-pwa-install]').isDisabled(),'Prompt can be opened twice while pending');
   await page.evaluate(()=>{window.dispatchEvent(new Event('appinstalled'));window.installAudit.resolve({outcome:'accepted'});});
-  await page.waitForFunction(()=>document.getElementById('installAppButton').textContent.includes('Instalação solicitada'));
-  assert((await page.locator('#appInstallStatus').innerText()).includes('Aguarde o ícone'),'Early appinstalled event claimed WebAPK completion');
+  await page.waitForFunction(()=>document.getElementById('pwa-install-status').textContent.includes('Instalação solicitada'));
+  assert((await page.locator('#pwa-install-status').innerText()).includes('Aguarde o ícone'),'Early appinstalled event claimed WebAPK completion');
   assert(JSON.stringify(await state(page))===JSON.stringify(before),'Install request mutated existing records');
   await page.reload({waitUntil:'networkidle'});await go(page,'settings');await offerInstall(page);
-  assert(await page.locator('#installAppButton').isEnabled(),'Reload retained an installed flag that prevents reinstalling');
+  assert(await page.locator('[data-pwa-install]').isEnabled(),'Reload retained an installed flag that prevents reinstalling');
  },{seed:filledState()});
  await run('Installation: cancellation consumes only the old offer and a fresh offer can retry',async({page})=>{
-  await go(page,'settings');await offerInstall(page);await page.locator('#installAppButton').click();
+  await go(page,'settings');await offerInstall(page);await page.locator('[data-pwa-install]').click();
   await page.evaluate(()=>window.installAudit.resolve({outcome:'dismissed'}));
-  await page.waitForFunction(()=>document.getElementById('appInstallStatus').textContent.includes('cancelou'));
-  await page.locator('#installAppButton').dispatchEvent('click');
+  await page.waitForFunction(()=>document.getElementById('pwa-install-status').textContent.includes('cancelada'));
+  await page.locator('[data-pwa-install]').dispatchEvent('click');
   assert(await page.evaluate(()=>window.installAudit.calls)===1,'Dismissed offer was reused');
-  await offerInstall(page);assert(await page.locator('#installAppButton').isEnabled(),'Fresh browser offer cannot retry');
-  await page.locator('#installAppButton').click();assert(await page.evaluate(()=>window.installAudit.calls)===1,'Fresh offer did not prompt exactly once');
+  await offerInstall(page);assert(await page.locator('[data-pwa-install]').isEnabled(),'Fresh browser offer cannot retry');
+  await page.locator('[data-pwa-install]').click();assert(await page.evaluate(()=>window.installAudit.calls)===1,'Fresh offer did not prompt exactly once');
  });
  await run('Installation: browser rejection has a recovery message and preserves records',async({page})=>{
-  await go(page,'settings');const before=await state(page);await offerInstall(page,true);await page.locator('#installAppButton').click();
-  await page.waitForFunction(()=>document.getElementById('appInstallStatus').textContent.includes('não conseguiu iniciar'));
-  assert(await page.locator('#installAppButton').isDisabled(),'Failed offer was not consumed');
+  await go(page,'settings');const before=await state(page);await offerInstall(page,true);await page.locator('[data-pwa-install]').click();
+  await page.waitForFunction(()=>document.getElementById('pwa-install-status').textContent.includes('Não foi possível iniciar'));
+  assert((await page.locator('[data-pwa-install]').innerText()).includes('Como instalar'),'Failed offer was not consumed');
+  await page.locator('[data-pwa-install]').click();assert(await page.locator('#pwa-install-guide').isVisible(),'Recovery guide missing after native error');
   assert(JSON.stringify(await state(page))===JSON.stringify(before),'Failed installation modified user records');
  },{seed:filledState()});
  await run('Installation: an old response cannot overwrite a newer browser offer',async({page})=>{
-  await go(page,'settings');await offerInstall(page);await page.locator('#installAppButton').click();
+  await go(page,'settings');await offerInstall(page);await page.locator('[data-pwa-install]').click();
   await page.evaluate(()=>{window.oldInstallAudit=window.installAudit;});
-  await offerInstall(page);await page.locator('#installAppButton').click();
+  await offerInstall(page);await page.locator('[data-pwa-install]').click();
   await page.evaluate(async()=>{window.oldInstallAudit.resolve({outcome:'dismissed'});await new Promise(resolve=>setTimeout(resolve,0));});
-  assert((await page.locator('#installAppButton').innerText()).includes('Aguardando confirmação'),'Late old response overwrote the current request');
+  assert((await page.locator('[data-pwa-install]').innerText()).includes('Aguardando confirmação'),'Late old response overwrote the current request');
   await page.evaluate(()=>window.installAudit.resolve({outcome:'accepted'}));
-  await page.waitForFunction(()=>document.getElementById('installAppButton').textContent.includes('Instalação solicitada'));
+  await page.waitForFunction(()=>document.getElementById('pwa-install-status').textContent.includes('Instalação solicitada'));
  });
  await run('Installation: browser offer before opening Settings remains usable',async({page})=>{
-  await offerInstall(page);await go(page,'settings');assert(await page.locator('#installAppButton').isEnabled(),'Offer was lost before Settings opened');
-  await page.locator('#installAppButton').scrollIntoViewIfNeeded();await snap(page,'390-install-ready');
+  await offerInstall(page);await go(page,'settings');assert(await page.locator('[data-pwa-install]').isEnabled(),'Offer was lost before Settings opened');
+  await page.locator('[data-pwa-install]').scrollIntoViewIfNeeded();await snap(page,'390-install-ready');
  });
  await run('Installation: standalone display does not offer to reinstall or save an installed flag',async({page})=>{
   await page.addInitScript(()=>{const match=window.matchMedia.bind(window);window.matchMedia=query=>{const media=match(query);if(query==='(display-mode: standalone)')Object.defineProperty(media,'matches',{value:true});return media;};});
   await page.reload({waitUntil:'networkidle'});await go(page,'settings');const before=await state(page);await offerInstall(page);
-  assert(await page.locator('#installAppButton').count()===0,'Standalone launch keeps a redundant installation action');
-  assert(await page.locator('#appInstallSection').isHidden(),'Standalone launch keeps installation instructions visible');
+  assert(await page.locator('[data-pwa-install]').isHidden(),'Standalone launch keeps a redundant installation action');
+  assert(await page.locator('#pwa-install-panel').isHidden(),'Standalone launch keeps installation instructions visible');
   assert(await page.locator('[data-app-version]').isVisible(),'Simplified Settings lost the version footer');
   assert(JSON.stringify(await state(page))===JSON.stringify(before),'Standalone detection modified records');
  });
@@ -725,9 +727,9 @@ try{
   await page.reload({waitUntil:'networkidle'});await go(page,'settings');await page.locator('#startDate').fill('2026-10-16');await offerInstall(page);
   await page.locator('#settingsForm').evaluate(form=>{window.installDateForm=form;});
   await page.evaluate(()=>{window.testInstalledMode=true;window.testInstalledMedia.dispatchEvent(new Event('change'));});
-  assert(await page.locator('#appInstallSection').isHidden()&&await page.locator('#installAppButton').count()===0,'Installed mode does not simplify Settings');
+  assert(await page.locator('#pwa-install-panel').isHidden()&&await page.locator('[data-pwa-install]').count()===0,'Installed mode does not simplify Settings');
   await page.evaluate(()=>{window.testInstalledMode=false;window.testInstalledMedia.dispatchEvent(new Event('change'));});
-  assert(await page.locator('#installAppButton').isEnabled(),'Browser installation offer was lost when returning from installed mode');
+  assert(await page.locator('[data-pwa-install]').isEnabled(),'Browser installation offer was lost when returning from installed mode');
   assert(await page.locator('#startDate').inputValue()==='2026-10-16'&&await page.locator('#settingsForm').evaluate(form=>form===window.installDateForm),'Display-mode transition erased or replaced the date form');
  });
  await run('Quick metric: remember the region across reloads without retaining values, notes or old dates',async({page})=>{
