@@ -1122,7 +1122,7 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
  .page-head .toolbar-flex .btn{max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="./appearance.css?v=2.9.36" />
+<link rel="stylesheet" href="./appearance.css?v=2.9.37" />
 <style id="app-shortcuts-layout">
 @media(max-width:590px){
  .dashboard-home.has-records>.page-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -1130,32 +1130,8 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
  .dashboard-home.has-records>.page-head .toolbar-flex{width:auto;margin-top:0}
  .dashboard-home.has-records>.page-head .btn{font-size:14px;padding-inline:10px}
 }
-.app-shortcuts{display:flex;align-items:center;gap:4px;width:max-content;max-width:100%;margin:4px 0 8px;padding:0}
-.app-shortcuts a{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.app-shortcuts a:active{background:rgba(125,135,145,.22)}
-.app-shortcuts a[href$="/Retomar/"] img{background:#fff}
-.app-shortcuts img{display:block;-webkit-user-drag:none;width:32px;height:32px;border-radius:8px;box-shadow:0 1px 3px #20314026}
-.app-shortcuts a:focus-visible{outline:2px solid currentColor;outline-offset:1px}
-@media(hover:hover){.app-shortcuts a:hover{background:rgba(130,130,130,.12)}}
 @media(min-width:851px){.topbar .app-shortcuts{order:-1;margin:0 auto 0 0}}
 @media(max-width:850px){.topbar .app-shortcuts{grid-column:1/-1;margin:0 auto}.main-shell .topbar{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px 12px;margin-bottom:6px}}
-/* Cabeçalho de sincronização — padrão Retomar. */
-.retomar-header-tools{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex:none}
-.retomar-header-tools>button{appearance:none;display:grid;place-items:center;box-sizing:border-box;position:relative;overflow:visible;width:44px;min-width:44px;height:44px;min-height:44px;padding:10px;border:0;border-radius:10px;background:transparent!important;box-shadow:none!important;cursor:pointer;flex:none;line-height:1}
-.retomar-header-tools>button>.ui-icon{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible;flex:none}
-.retomar-header-tools>button:focus-visible{outline:2px solid var(--primary,var(--accent,#067f79));outline-offset:2px}
-.retomar-header-tools>.retomar-settings-trigger{color:var(--ink-soft,var(--muted,#607381))}
-.retomar-header-tools>.retomar-settings-trigger:is(:hover,:focus-visible){color:var(--primary,var(--accent,#067f79))}
-.retomar-header-tools>.retomar-sync-trigger[data-sync-state=local],.retomar-header-tools>.retomar-sync-trigger[data-sync-state=pending]{color:#7a747d}
-.retomar-header-tools>.retomar-sync-trigger[data-sync-state=confirmed],.retomar-header-tools>.retomar-sync-trigger[data-sync-state=syncing]{color:#009b59}
-.retomar-header-tools>.retomar-sync-trigger[data-sync-state=error]{color:#b04852}
-.retomar-header-tools>.retomar-sync-trigger[data-sync-state=confirmed]>.ui-icon,.retomar-header-tools>.retomar-sync-trigger[data-sync-state=syncing]>.ui-icon{filter:drop-shadow(0 0 2px #00b96866) drop-shadow(0 0 4px #00b96833);stroke-width:1.7}
-.retomar-header-tools>.retomar-sync-trigger[data-sync-state=syncing]>.ui-icon{animation:retomar-cloud-glow 1.4s ease-in-out infinite}
-@keyframes retomar-cloud-glow{0%,100%{opacity:1;filter:drop-shadow(0 0 2px #00b96866) drop-shadow(0 0 4px #00b96833)}50%{opacity:.5;filter:drop-shadow(0 0 1px #00b96833) drop-shadow(0 0 2px #00b9681a)}}
-:root[data-motion=off] .retomar-sync-trigger>.ui-icon{animation:none!important}
-@media(prefers-reduced-motion:reduce){.retomar-sync-trigger>.ui-icon{animation:none!important}}
-@media(max-width:650px){.retomar-header-tools{gap:2px}.retomar-header-tools>button{padding:11px}.retomar-header-tools>button>.ui-icon{width:21px;height:21px}}
-@media(max-width:350px){.retomar-header-tools{gap:0}.retomar-header-tools>button{width:40px;min-width:40px;padding:10px}}
 .main-shell .topbar-right.retomar-header-tools{gap:5px}
 .retomar-header-tools>.retomar-sync-trigger{transition:none}
 @media(max-width:850px){.main-shell .topbar{grid-template-columns:minmax(0,1fr) auto}}
@@ -1193,6 +1169,7 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
   <div class="sync-state" id="syncState" role="status" aria-live="polite"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 18h11.2A4 4 0 0 0 18 10a6 6 0 0 0-11.8.7A3.7 3.7 0 0 0 6.2 18Z"/></svg><span>Não conectado</span></div>
   <div class="sync-summary"><strong>Seus dados nos dois dispositivos.</strong><p id="syncIntro">Conecte com o mesmo token do GitHub no celular e no computador. Depois disso, as alterações são enviadas ao salvar e recebidas ao abrir o app.</p></div>
   <div id="syncConnectArea"><label class="sync-label" for="gistToken">Token do GitHub</label><input class="sync-input" id="gistToken" type="password" autocomplete="off" spellcheck="false" placeholder="Cole o mesmo token nos dois dispositivos" />
+   <details class="suite-recovery"><summary>Recuperar com outro token</summary><p>Informe o novo token acima e a chave original que protege a cópia abaixo (mesmo expirada). Se perdeu a chave original, use uma cópia local.</p><div class="field"><label for="gistOriginal">Chave original da cópia (opcional)</label><input class="sync-input" id="gistOriginal" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div></details>
    <label class="sync-remember"><input type="checkbox" id="gistRemember" checked /><span>Manter conectado neste aparelho</span></label>
   </div>
   <div class="sync-buttons"><button class="sync-primary" id="syncMainButton" data-action="gistSync">Conectar e sincronizar</button></div>
@@ -1204,12 +1181,12 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
 </div>
 
 <input type="file" id="importFile" accept=".json,.csv,text/csv,application/json" hidden />
-<script src="./appearance.js?v=2.9.36"></script>
+<script src="./appearance.js?v=2.9.37"></script>
 <script src="./navigation.js"></script>
 <script>
 (()=>{'use strict';
 const Appearance=window.SilhuettaAppearance;
-const APP_VERSION='2.9.36';
+const APP_VERSION='2.9.37';
 const STORAGE_KEY='silhueta.app.v1', VERSION=7;
 const QUICK_METRIC_PREF_KEY='silhueta.ui.quickMetric';
 const MEASUREMENT_REMINDER_TIME_KEY='silhueta.ui.measurementReminderTime';
@@ -1842,6 +1819,7 @@ function settings(){const p=state.profile,hasDate=!!p.startDate,weekday=state.pr
 }
 /* Sincronização de duas vias, por campo, preservando dados existentes e backups legados. */
 const GIST_ID_KEY='silhueta.gist.id.v1',TOKEN_KEY='silhueta.github.token.v2',GIST_FILENAME='silhueta.enc.json',SYNC_CONFIRM_KEY='silhueta.ui.lastSyncConfirmation';
+const cloudKey=RetomarSuite.createRecoveryKey('silhueta');
 let gistConnectionEpoch=0,gistBusy=false,gistSessionToken='',syncVerifiedAt=0,syncStateKind='',syncDebounce=null,lastRemotePoll=0,lastVerifiedGist='',syncPending=false;
 let lastSyncConfirmation=readLastSyncConfirmation();
 function localRead(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
@@ -1886,21 +1864,21 @@ output.meta.updatedAt=new Date(Math.max(Date.parse(local.meta.updatedAt)||0,Date
 function syncComparable(d){return JSON.stringify({fields:Object.entries(flattenSyncFields(d)).sort((a,b)=>a[0].localeCompare(b[0])),clock:Object.entries(d.meta?.clock||{}).sort((a,b)=>a[0].localeCompare(b[0]))})}
 function commitSyncState(data){state=normalizeStateData(data);persist({keepSync:true,preserveTimestamp:true,suppressSync:true});lastSyncSnapshot=makeSyncSnapshot();render();}
 function hasTokenSaved(){return !!(localRead(TOKEN_KEY)||gistSessionToken)}
-function showSync(){if(!document.getElementById('syncModal').hidden)return;document.getElementById('syncModal').hidden=false;document.body.classList.add('sync-open');const token=localRead(TOKEN_KEY),input=document.getElementById('gistToken');input.value='';input.placeholder=token?'Token já conectado neste dispositivo':'Cole seu token clássico aqui';document.getElementById('gistRemember').checked=true;document.getElementById('syncConnectArea').hidden=hasTokenSaved();document.getElementById('syncMainButton').textContent=hasTokenSaved()?'Sincronizar agora':'Conectar e sincronizar';if(gistBusy)setSyncState('Conferindo nuvem…','progress');else if(!['error','dirty'].includes(syncStateKind)){if(syncVerifiedAt)setSyncState('Nuvem verificada neste aparelho','ok');else if(hasTokenSaved())setSyncState('Aguardando confirmação da nuvem','ready');else setSyncState('Não conectado');}updateLastSyncConfirmation();(hasTokenSaved()?document.getElementById('syncMainButton'):input).focus({preventScroll:true});}
-function hideSync(){const modal=document.getElementById('syncModal');if(modal.hidden)return;modal.hidden=true;document.body.classList.remove('sync-open');document.getElementById('syncTrigger')?.focus({preventScroll:true});}
+function showSync(){if(!document.getElementById('syncModal').hidden)return;document.getElementById('syncModal').hidden=false;document.body.classList.add('sync-open');const token=localRead(TOKEN_KEY),input=document.getElementById('gistToken');input.value='';document.getElementById('gistOriginal').value='';input.placeholder=token?'Token já conectado neste dispositivo':'Cole seu token clássico aqui';document.getElementById('gistRemember').checked=true;document.getElementById('syncConnectArea').hidden=hasTokenSaved()&&syncStateKind!=='error';document.getElementById('syncMainButton').textContent=hasTokenSaved()?'Sincronizar agora':'Conectar e sincronizar';if(gistBusy)setSyncState('Conferindo nuvem…','progress');else if(!['error','dirty'].includes(syncStateKind)){if(syncVerifiedAt)setSyncState('Nuvem verificada neste aparelho','ok');else if(hasTokenSaved())setSyncState('Aguardando confirmação da nuvem','ready');else setSyncState('Não conectado');}updateLastSyncConfirmation();(hasTokenSaved()?document.getElementById('syncMainButton'):input).focus({preventScroll:true});}
+function hideSync(){const modal=document.getElementById('syncModal');if(modal.hidden)return;modal.hidden=true;document.getElementById('gistOriginal').value='';document.getElementById('gistToken').value='';document.body.classList.remove('sync-open');document.getElementById('syncTrigger')?.focus({preventScroll:true});}
 function openSync(){appNavigation.open('sync');}
 function closeSync(){if(appNavigation.layer==='sync')appNavigation.close();else hideSync();}
 function currentToken(){return document.getElementById('gistToken')?.value.trim()||gistSessionToken||localRead(TOKEN_KEY)||''}
 function saveTokenPreference(){const token=currentToken();if(!token)throw Error('Informe seu token clássico com a permissão gist.');gistSessionToken=token;if(document.getElementById('gistRemember')?.checked!==false){localWrite(TOKEN_KEY,token);const input=document.getElementById('gistToken');if(input){input.value='';input.placeholder='Token conectado neste dispositivo'}}else localRemove(TOKEN_KEY);document.getElementById('syncConnectArea').hidden=true;document.getElementById('syncMainButton').textContent='Sincronizar agora';return token}
-function getGistCredentials(){if(!window.isSecureContext||!window.crypto?.subtle)throw Error('A sincronização requer HTTPS e navegador atualizado.');const token=saveTokenPreference();return {token,password:token,gistId:savedGistId()}}
+function getGistCredentials(){if(!window.isSecureContext||!window.crypto?.subtle)throw Error('A sincronização requer HTTPS e navegador atualizado.');const previous=gistSessionToken||localRead(TOKEN_KEY)||'',field=document.getElementById('gistOriginal'),original=field.value.trim(),remember=document.getElementById('gistRemember').checked,token=saveTokenPreference();if(original)cloudKey.set(original,remember);else if(previous&&previous!==token){cloudKey.clear();rememberGistId('')}else cloudKey.set(cloudKey.get(),remember);field.value='';return {token,password:cloudKey.get()||token,gistId:savedGistId()}}
 function b64bytes(bytes){let out='';for(let i=0;i<bytes.length;i+=8192)out+=String.fromCharCode(...bytes.slice(i,i+8192));return btoa(out)}
 function bytesB64(base){return Uint8Array.from(atob(base),x=>x.charCodeAt(0))}
 async function aesKey(password,salt,iterations){const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function sealState(password,content=state){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iterations=310000,key=await aesKey(password,salt,iterations);const payload={app:'Silhueta',version:3,exportedAt:nowStamp(),data:content},ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(payload)));return {format:'silhueta-gist-encrypted-v1',algorithm:'AES-256-GCM',kdf:'PBKDF2-SHA256',iterations,salt:b64bytes(salt),iv:b64bytes(iv),ciphertext:b64bytes(new Uint8Array(ct))}}
-async function unsealState(contents,password){let envelope;try{envelope=typeof contents==='string'?JSON.parse(contents):contents}catch(e){throw Error('Backup remoto inválido.')}if(envelope?.format!=='silhueta-gist-encrypted-v1'||envelope.algorithm!=='AES-256-GCM'||envelope.kdf!=='PBKDF2-SHA256'||!Number.isInteger(envelope.iterations)||envelope.iterations<100000||envelope.iterations>1000000)throw Error('Formato remoto de backup incompatível.');try{const salt=bytesB64(envelope.salt),iv=bytesB64(envelope.iv),ciphertext=bytesB64(envelope.ciphertext);if(salt.length!==16||iv.length!==12||ciphertext.length<16)throw Error('Conteúdo inválido');const key=await aesKey(password,salt,envelope.iterations),buffer=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ciphertext),decoded=JSON.parse(new TextDecoder().decode(buffer));if(decoded.app!=='Silhueta'||!decoded.data?.profile||!decoded.data?.measurements)throw Error('Dados inválidos');return normalizeStateData(decoded.data)}catch(e){throw Error('Não consegui abrir o Gist. Use o MESMO token nos dois aparelhos. Se usava senha adicional na versão antiga, exporte um backup JSON no aparelho antigo e importe-o aqui.') }}
+async function unsealState(contents,password){let envelope;try{envelope=typeof contents==='string'?JSON.parse(contents):contents}catch(e){throw Error('Backup remoto inválido.')}if(envelope?.format!=='silhueta-gist-encrypted-v1'||envelope.algorithm!=='AES-256-GCM'||envelope.kdf!=='PBKDF2-SHA256'||!Number.isInteger(envelope.iterations)||envelope.iterations<100000||envelope.iterations>1000000)throw Error('Formato remoto de backup incompatível.');try{const salt=bytesB64(envelope.salt),iv=bytesB64(envelope.iv),ciphertext=bytesB64(envelope.ciphertext);if(salt.length!==16||iv.length!==12||ciphertext.length<16)throw Error('Conteúdo inválido');const key=await aesKey(password,salt,envelope.iterations),buffer=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ciphertext),decoded=JSON.parse(new TextDecoder().decode(buffer));if(decoded.app!=='Silhueta'||!decoded.data?.profile||!decoded.data?.measurements)throw Error('Dados inválidos');return normalizeStateData(decoded.data)}catch(e){throw Error('Não consegui abrir o Gist. Informe a chave original em Recuperar com outro token. Se perdeu a chave, use um backup JSON local.') }}
 async function githubGist(method,path,token,data){let response;try{response=await fetch('https://api.github.com'+path,{method,mode:'cors',cache:'no-store',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28',...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined})}catch(e){throw Error('Falha de conexão com o GitHub. Verifique sua internet.')}if(!response.ok){let detail='';try{const err=await response.json();detail=err.message||''}catch(e){}throw Error('GitHub retornou '+response.status+(detail?': '+detail:''))}return response.json()}
 async function remoteEnvelope(id,token){const gist=await githubGist('GET','/gists/'+encodeURIComponent(id),token),file=gist.files?.[GIST_FILENAME];if(!file)throw Error('O Gist não contém o backup do Silhuetta.');if(file.truncated)throw Error('O Gist remoto está grande demais. Faça backup JSON local.');return {gist,content:file.content}}
-async function discoverGist(token){const saved=savedGistId();if(saved){try{return (await remoteEnvelope(saved,token)).gist.id}catch(e){if(!String(e.message).includes('404'))throw e;rememberGistId('')}}let candidates=[];for(let page=1;page<=10;page++){const items=await githubGist('GET','/gists?per_page=100&page='+page,token);if(!Array.isArray(items))throw Error('Não foi possível localizar o backup.');candidates.push(...items.filter(x=>x.files?.[GIST_FILENAME]));if(items.length<100)break}if(!candidates.length)return '';candidates.sort((a,b)=>Date.parse(b.updated_at||b.created_at||0)-Date.parse(a.updated_at||a.created_at||0));rememberGistId(candidates[0].id);return candidates[0].id}
+async function discoverGist(token){const saved=savedGistId();if(saved){try{return (await remoteEnvelope(saved,token)).gist.id}catch(e){if(!String(e.message).includes('404'))throw e;rememberGistId('')}}let candidates=[];for(let page=1;page<=100;page++){const items=await githubGist('GET','/gists?per_page=100&page='+page,token);if(!Array.isArray(items))throw Error('Não foi possível localizar o backup.');candidates.push(...items.filter(x=>x.files?.[GIST_FILENAME]));if(items.length<100)break;if(page===100)throw Error('Não foi possível conferir todas as cópias. Nenhuma cópia foi criada.')}if(!candidates.length)return '';candidates.sort((a,b)=>Date.parse(b.updated_at||b.created_at||0)-Date.parse(a.updated_at||a.created_at||0));rememberGistId(candidates[0].id);return candidates[0].id}
 function confirmDiscardEdits(){return !pendingFormChanges()||confirm('Há alterações não salvas neste formulário. Deseja sair sem salvá-las?')}
 function pendingFormChanges(root=document.getElementById('main')){
  const colors=state.preferences.appearance||Appearance.defaults;
@@ -1912,14 +1890,14 @@ function pendingFormChanges(root=document.getElementById('main')){
   return (el.value??'')!==(el.defaultValue??'');
  }));
 }
-async function syncNow(reason='manual'){if(gistBusy){syncPending=true;return}if(!hasTokenSaved()&&reason!=='manual')return;if(!navigator.onLine){setSyncState('Sem internet — alterações preservadas','dirty');return}if(pendingFormChanges()){
+async function syncNow(reason='manual'){if(gistBusy){syncPending=true;return}if(reason!=='manual'&&(!hasTokenSaved()||(!document.getElementById('syncModal').hidden&&(document.getElementById('gistToken').value.trim()||document.getElementById('gistOriginal').value.trim()))))return;if(!navigator.onLine){setSyncState('Sem internet — alterações preservadas','dirty');return}if(pendingFormChanges()){
  if(reason==='manual'){gistStatus('Salve ou descarte as alterações do formulário antes de sincronizar.');}
  return;
 }
  const connectionEpoch=gistConnectionEpoch;
  gistBusy=true;syncPending=false;let inputToken='';try{const {token,password}=getGistCredentials();inputToken=token;setSyncState('Conferindo nuvem…','progress');gistStatus('Verificando alterações neste aparelho e no Gist…');let id=await discoverGist(token);
  if(connectionEpoch!==gistConnectionEpoch)return;
- if(!id){const newData=bootstrapClocks(normalizeStateData(state)),encrypted=await sealState(password,newData);if(connectionEpoch!==gistConnectionEpoch)return;const created=await githubGist('POST','/gists',token,{description:'Silhuetta — backup criptografado',public:false,files:{[GIST_FILENAME]:{content:JSON.stringify(encrypted)}}});if(connectionEpoch!==gistConnectionEpoch)return;if(!created.id)throw Error('Não foi possível criar o backup no GitHub.');id=created.id;rememberGistId(id);}
+ if(!id){if(password!==token)throw Error('Nenhuma cópia protegida localizada para esta chave. Nenhuma cópia foi criada.');const newData=bootstrapClocks(normalizeStateData(state)),encrypted=await sealState(password,newData);if(connectionEpoch!==gistConnectionEpoch)return;const created=await githubGist('POST','/gists',token,{description:'Silhuetta — backup criptografado',public:false,files:{[GIST_FILENAME]:{content:JSON.stringify(encrypted)}}});if(connectionEpoch!==gistConnectionEpoch)return;if(!created.id)throw Error('Não foi possível criar o backup no GitHub.');id=created.id;rememberGistId(id);}
  let remote=await remoteEnvelope(id,token),remoteData=await unsealState(remote.content,password),merged=mergeSyncStates(state,remoteData),target=merged.data;
  if(connectionEpoch!==gistConnectionEpoch)return;
  if(syncComparable(target)!==syncComparable(remoteData)){const envelope=await sealState(password,target);if(connectionEpoch!==gistConnectionEpoch)return;await githubGist('PATCH','/gists/'+encodeURIComponent(id),token,{files:{[GIST_FILENAME]:{content:JSON.stringify(envelope)}}});}
@@ -1932,14 +1910,14 @@ async function syncNow(reason='manual'){if(gistBusy){syncPending=true;return}if(
  // If this device was edited mid-request, schedule another round rather than hiding those changes.
  const fresh=mergeSyncStates(state,verified).data;if(syncComparable(fresh)!==syncComparable(verified)){syncPending=true;setSyncState('Alterações aguardando envio','dirty');gistStatus('Uma alteração local ainda precisa ser enviada.');return;}
  commitSyncState(target);syncVerifiedAt=Date.now();lastRemotePoll=Date.now();lastVerifiedGist=id;recordLastSyncConfirmation(id,new Date(syncVerifiedAt).toISOString());setSyncState('Nuvem atualizada e verificada','ok');gistStatus('Conferido agora com GitHub Gist. Outros aparelhos atualizam quando abertos ou enquanto estão ativos.');
- }catch(e){if(connectionEpoch!==gistConnectionEpoch)return;syncVerifiedAt=0;setSyncState('Sincronização não confirmada','error');gistStatus(e.message||'Falha ao sincronizar.',true)}finally{gistBusy=false;if(syncPending&&hasTokenSaved()){syncPending=false;setTimeout(()=>syncNow('retry'),2200)}}}
+ }catch(e){if(connectionEpoch!==gistConnectionEpoch)return;syncVerifiedAt=0;setSyncState('Sincronização não confirmada','error');gistStatus(e.message||'Falha ao sincronizar.',true);document.getElementById('syncConnectArea').hidden=false;document.getElementById('syncMainButton').textContent='Tentar novamente'}finally{gistBusy=false;if(syncPending&&hasTokenSaved()){syncPending=false;setTimeout(()=>syncNow('retry'),2200)}}}
 async function runGist(action){if(action==='gistSync')return syncNow('manual')}
 function scheduleSync(delay=1400){if(!hasTokenSaved())return;clearTimeout(syncDebounce);syncVerifiedAt=0;setSyncState('Alterações aguardando envio','dirty');syncDebounce=setTimeout(()=>syncNow('save'),delay)}
 function refreshSyncIfNeeded(){if(!hasTokenSaved()||document.hidden||Date.now()-lastRemotePoll<12000)return;syncNow('poll')}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSyncIfNeeded()});window.addEventListener('online',()=>{if(hasTokenSaved())syncNow('online')});window.addEventListener('focus',()=>{if(hasTokenSaved())refreshSyncIfNeeded()});setInterval(()=>{if(hasTokenSaved()&&!document.hidden)refreshSyncIfNeeded()},45000);
 async function gistCopyBackup(){const t=JSON.stringify({app:'Silhuetta',exportDate:nowISO(),data:state},null,2);try{await navigator.clipboard.writeText(t);gistStatus('Backup JSON copiado para a área de transferência. Contém seus dados em texto legível.');toast('Backup copiado.')}catch(e){gistStatus('Não foi possível copiar. Use Como usar → Baixar backup JSON.',true)}}
 function gistRestoreBackup(){gistStatus('Use Como usar → Importar backup JSON para restaurar um arquivo.',false)}
-function gistRemoveToken(){if(!confirm('Desconectar este aparelho da sincronização? Os dados locais serão preservados.'))return;gistConnectionEpoch++;clearTimeout(syncDebounce);syncPending=false;localRemove(TOKEN_KEY);gistSessionToken='';syncVerifiedAt=0;clearLastSyncConfirmation();document.getElementById('syncConnectArea').hidden=false;document.getElementById('gistToken').value='';document.getElementById('syncMainButton').textContent='Conectar e sincronizar';setSyncState('Não conectado');gistStatus('Desconectado. Os dados locais foram mantidos.')}
+function gistRemoveToken(){if(!confirm('Desconectar este aparelho da sincronização? Os dados locais serão preservados.'))return;gistConnectionEpoch++;clearTimeout(syncDebounce);syncPending=false;localRemove(TOKEN_KEY);cloudKey.clear();gistSessionToken='';syncVerifiedAt=0;clearLastSyncConfirmation();document.getElementById('syncConnectArea').hidden=false;document.getElementById('gistToken').value='';document.getElementById('syncMainButton').textContent='Conectar e sincronizar';setSyncState('Não conectado');gistStatus('Desconectado. Os dados locais foram mantidos.')}
 function help(){return heading('Como usar','O essencial para registrar seus dados com segurança e entender os resultados.')+
  `<section class="howto-steps"><article class="howto-step"><span class="howto-num">1</span><div><h2>Comece por uma medição</h2><p>Em <strong>Medidas</strong>, escolha uma região, informe o valor e a data. Outros dados são opcionais.</p><button class="text-action" data-action="go" data-view="measure">Registrar medida ${ico('chevron',15)}</button></div></article><article class="howto-step"><span class="howto-num">2</span><div><h2>Consulte e ajuste os registros</h2><p>O histórico em <strong>Medidas</strong> permite consultar, editar ou excluir cada registro separadamente. Após excluir, você tem dez segundos para desfazer. O guia anatômico está disponível quando precisar.</p><button class="text-action" data-action="go" data-view="measure" data-measure-section="history">Consultar histórico ${ico('chevron',15)}</button></div></article><article class="howto-step"><span class="howto-num">3</span><div><h2>Observe a evolução</h2><p>Em <strong>Evolução</strong>, os gráficos usam somente registros reais. Em Configurações, escolha medições semanais, quinzenais ou mensais. Você também pode definir metas opcionais de peso, cintura e quadril.</p><button class="text-action" data-action="go" data-view="trends">Ver evolução ${ico('chevron',15)}</button></div></article></section>`+
  `<div class="help-bottom"><article class="card"><h2>Entenda os números</h2><div class="glossary-row"><strong>Medidas anteriores</strong><span>Referências do antigo perfil são preservadas, mas não geram medições.</span></div><div class="glossary-row"><strong>Peso medido</strong><span>Uma pesagem salva com sua própria data, independente da semana.</span></div><div class="glossary-row"><strong>Relação cintura/quadril</strong><span>Cintura dividida pelo quadril; compare preferencialmente valores medidos na mesma data.</span></div><div class="glossary-row"><strong>Metas opcionais</strong><span>Configure alimentação em Nutrição e objetivos corporais em Evolução.</span></div></article>
@@ -2165,7 +2143,7 @@ function reset(){
  if(!confirm('Confirmar: apagar os registros deste aparelho e desconectar da sincronização?'))return;
  // Do not propagate an empty state to the Gist. Reconnecting later restores the cloud copy.
  clearTimeout(syncDebounce);syncPending=false;
- localRemove(TOKEN_KEY);gistSessionToken='';syncVerifiedAt=0;clearLastSyncConfirmation();clearDeletionUndo();localRemove(QUICK_METRIC_PREF_KEY);localRemove(MEASUREMENT_REMINDER_TIME_KEY);
+ localRemove(TOKEN_KEY);cloudKey.clear();gistSessionToken='';syncVerifiedAt=0;clearLastSyncConfirmation();clearDeletionUndo();localRemove(QUICK_METRIC_PREF_KEY);localRemove(MEASUREMENT_REMINDER_TIME_KEY);
  state=DEFAULT();ui.favoritesOpen=false;ui.quickMetric='weight';ui.editEntryId=null;ui.measureSection='register';ui.historyFilter='all';ui.historyPage=0;ui.nutWeek=0;
  persist({keepSync:true,suppressSync:true});
  setSyncState('Não conectado');toast('Aparelho reiniciado. O backup na nuvem não foi apagado.');setView('dashboard');
