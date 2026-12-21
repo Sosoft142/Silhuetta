@@ -211,9 +211,11 @@ try{
 
  // Compare cleanup alone with identical HTML, JS, data and viewport. Requested
  // visual changes are isolated in their own stylesheet and excluded here.
+ // Chromium does not guarantee enumeration order for computed custom properties.
+ // Sort by property name before comparing every value (no style is excluded).
  for(const width of [320,390,1440])for(const view of ['dashboard','measure','trends','nutrition','settings','help'])await run('CSS cleanup equivalence '+view+' '+width+'px',async({page})=>{
   const other=await setup({width,variant:'before-cleanup'});try{await go(other.page,view);await go(page,view);await Promise.all([other.page.waitForTimeout(220),page.waitForTimeout(220)]);
-   const snapshot=p=>p.evaluate(()=>[...document.querySelectorAll('body *')].filter(el=>el.getClientRects().length&&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE').map(el=>{const style=getComputedStyle(el),r=el.getBoundingClientRect();return{tag:el.tagName,box:[r.x,r.y,r.width,r.height].map(n=>Math.round(n*100)/100),style:[...style].map(name=>[name,style.getPropertyValue(name).replaceAll(location.origin+location.pathname,'APP/')])};}));
+   const snapshot=p=>p.evaluate(()=>[...document.querySelectorAll('body *')].filter(el=>el.getClientRects().length&&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE').map(el=>{const style=getComputedStyle(el),r=el.getBoundingClientRect();return{tag:el.tagName,box:[r.x,r.y,r.width,r.height].map(n=>Math.round(n*100)/100),style:[...style].sort().map(name=>[name,style.getPropertyValue(name).replaceAll(location.origin+location.pathname,'APP/')])};}));
    const [a,b]=await Promise.all([snapshot(other.page),snapshot(page)]);assert.equal(a.length,b.length,'Cleanup changed visible element count');const differences=[];for(let i=0;i<a.length;i++)if(JSON.stringify(a[i])!==JSON.stringify(b[i])){differences.push({index:i,tag:a[i].tag,oldBox:a[i].box,newBox:b[i].box,properties:a[i].style.filter(([key,value],j)=>b[i].style[j]?.[1]!==value).slice(0,10)});if(differences.length===4)break;}assert.deepEqual(differences,[],'Cleanup changed styles: '+JSON.stringify(differences));assert.deepEqual(other.errors,[]);return{elements:a.length};
   }finally{await other.context.close();}
  },{width,variant:'after-cleanup'});
