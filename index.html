@@ -947,6 +947,7 @@ body{font-size:15px;line-height:1.55;background:#fcfafd}
 #measurementCalendarForm button:disabled{opacity:.6;cursor:default;box-shadow:none}
 .settings-summary .small-muted{min-width:0;line-height:1.6}
 .form-grid,.quick-fields,.batch-metrics{align-items:end}
+.quick-fields:has([aria-invalid=true]){align-items:start}
 .detail-panel>.form-grid+.field{margin-top:16px}
 .inline-goal-form .form-grid,.inline-macro-form .form-grid{margin-bottom:16px}
 .inline-macro-form .form-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
@@ -1122,7 +1123,7 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
  .page-head .toolbar-flex .btn{max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="./appearance.css?v=2.9.39" />
+<link rel="stylesheet" href="./appearance.css?v=2.9.40" />
 <style id="app-shortcuts-layout">
 @media(max-width:590px){
  .dashboard-home.has-records>.page-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -1181,12 +1182,12 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
 </div>
 
 <input type="file" id="importFile" accept=".json,.csv,text/csv,application/json" hidden />
-<script src="./appearance.js?v=2.9.39"></script>
+<script src="./appearance.js?v=2.9.40"></script>
 <script src="./navigation.js"></script>
 <script>
 (()=>{'use strict';
 const Appearance=window.SilhuettaAppearance;
-const APP_VERSION='2.9.39';
+const APP_VERSION='2.9.40';
 const STORAGE_KEY='silhueta.app.v1', VERSION=7;
 const QUICK_METRIC_PREF_KEY='silhueta.ui.quickMetric';
 const MEASUREMENT_REMINDER_TIME_KEY='silhueta.ui.measurementReminderTime';
@@ -1462,7 +1463,7 @@ function swipeDestination(view,dx){
 swipeSurface.addEventListener('touchstart',event=>{
  clearTabSwipe();
  if(!mobileSwipeViewport.matches||event.touches.length!==1||appNavigation.layer||appNavigation.moving||
-    event.target.closest('input,textarea,select,[contenteditable],.table-wrap'))return;
+    RetomarSuite.gestureBlocked(event.target,swipeSurface))return;
  const touch=event.touches[0],edge=24;
  if(touch.clientX<=edge||touch.clientX>=innerWidth-edge)return;
  tabSwipe={id:touch.identifier,x:touch.clientX,y:touch.clientY,view:ui.view};
@@ -1470,7 +1471,7 @@ swipeSurface.addEventListener('touchstart',event=>{
 swipeSurface.addEventListener('touchmove',event=>{
  if(!tabSwipe)return;
  const touch=event.touches[0];
- if(event.touches.length!==1||tabSwipe.view!==ui.view||appNavigation.layer||appNavigation.moving){cancelTabSwipe();return;}
+ if(event.touches.length!==1||touch.identifier!==tabSwipe.id||tabSwipe.view!==ui.view||appNavigation.layer||appNavigation.moving){cancelTabSwipe();return;}
  const dx=touch.clientX-tabSwipe.x,dy=touch.clientY-tabSwipe.y;
  if(!tabSwipe.horizontal){
   if(Math.abs(dy)>Math.max(12,Math.abs(dx))){cancelTabSwipe();return;}
@@ -1484,6 +1485,9 @@ swipeSurface.addEventListener('touchmove',event=>{
 },{passive:true});
 swipeSurface.addEventListener('touchcancel',cancelTabSwipe,{passive:true});
 mobileSwipeViewport.addEventListener('change',cancelTabSwipe);
+window.addEventListener('blur',cancelTabSwipe);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelTabSwipe();});
+swipeSurface.addEventListener('invalid',RetomarSuite.handleNativeInvalid,true);
 swipeSurface.addEventListener('touchend',event=>{
  const start=tabSwipe,offset=clearTabSwipe();
  if(!start||event.touches.length||start.view!==ui.view||appNavigation.layer||appNavigation.moving||!mobileSwipeViewport.matches)return;
@@ -1715,7 +1719,7 @@ function measurement(){
  const selected=current?.metric||ui.quickMetric;
  const val=current&&!current.deleted?current.value:'';
  const date=current&&!current.deleted?current.date:nowISO();
- const quick=`<form id="quickForm" class="quick-form"><div class="quick-form-title"><h2>${current?'Editar medição':'Registro rápido'}</h2><p>Uma região por registro.</p></div><div class="quick-fields"><div class="field"><label for="quickMetric">Parte do corpo</label>${metricOptions(selected)}</div>${dateField('quickDate','Data da medição',date)}${numberField('quickValue','Valor',val,metricUnit(selected),selected==='weight'?20:selected==='bodyFat'?0:10,selected==='bodyFat'?100:300,'.1').replace('id="quickValue"','id="quickValue" aria-describedby="quickLastMeasurement"')}</div><p id="quickLastMeasurement" class="quick-last-measurement" aria-live="polite" aria-atomic="true">${esc(quickLastMeasurementText(selected))}</p><details class="help-extra"><summary>Observações desta medição (opcional)</summary>${textField('quickNote','Anotações',current?.note||'','Ex.: após o treino, horário, condições...')}</details><div class="quick-actions"><button type="submit" class="btn btn-primary">${ico('check',16)} ${current?'Salvar alteração':'Salvar medição'}</button>${current?`<button type="button" class="btn btn-plain" data-action="cancelEditMetric">Cancelar edição</button>`:''}</div></form>`;
+ const quick=`<form id="quickForm" class="quick-form"><div class="quick-form-title"><h2>${current?'Editar medição':'Registro rápido'}</h2><p>Uma região por registro.</p></div><div class="quick-fields"><div class="field"><label for="quickMetric">Parte do corpo</label>${metricOptions(selected)}</div>${dateField('quickDate','Data da medição',date)}${numberField('quickValue','Valor',val,metricUnit(selected),selected==='weight'?20:selected==='bodyFat'?0:10,selected==='bodyFat'?100:300,'.1').replace('id="quickValue"','id="quickValue" required aria-describedby="quickLastMeasurement"')}</div><p id="quickLastMeasurement" class="quick-last-measurement" aria-live="polite" aria-atomic="true">${esc(quickLastMeasurementText(selected))}</p><details class="help-extra"><summary>Observações desta medição (opcional)</summary>${textField('quickNote','Anotações',current?.note||'','Ex.: após o treino, horário, condições...')}</details><div class="quick-actions"><button type="submit" class="btn btn-primary">${ico('check',16)} ${current?'Salvar alteração':'Salvar medição'}</button>${current?`<button type="button" class="btn btn-plain" data-action="cancelEditMetric">Cancelar edição</button>`:''}</div></form>`;
  const batch=`<form id="batchForm" class="batch-form"><h2>Registrar várias medidas</h2><p>Registre as regiões medidas no mesmo dia.</p>${dateField('batchDate','Data dessas medidas',nowISO())}<div class="batch-metrics">${METRIC_KEYS.map(metric=>`<div class="field"><label for="batch_${metric}">${esc(BODY_LABELS[metric])} (${metricUnit(metric)})</label><input id="batch_${metric}" name="${metric}" type="number" inputmode="decimal" step="0.1" min="${metricRange(metric)[0]}" max="${metricRange(metric)[1]}" placeholder="—"/></div>`).join('')}</div><button type="submit" class="btn btn-primary">${ico('check',16)} Salvar medidas preenchidas</button></form>`;
  const links=`<div class="entry-mode"><button type="button" data-action="measureMode" data-mode="quick" class="${ui.measureMode==='quick'?'selected':''}" aria-pressed="${ui.measureMode==='quick'}">Registro rápido</button><button type="button" data-action="measureMode" data-mode="batch" class="${ui.measureMode==='batch'?'selected':''}" aria-pressed="${ui.measureMode==='batch'}">Várias medidas</button></div>`;
  return heading('Medidas','Registre e consulte suas medições.',button('Ver evolução','trends','go','data-view="trends"','btn-soft'))+
