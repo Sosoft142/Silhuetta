@@ -1123,7 +1123,7 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
  .page-head .toolbar-flex .btn{max-width:100%}
 }
 </style>
-<link rel="stylesheet" href="./appearance.css?v=2.9.41" />
+<link rel="stylesheet" href="./appearance.css?v=2.9.42" />
 <style id="app-shortcuts-layout">
 @media(max-width:590px){
  .dashboard-home.has-records>.page-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -1182,12 +1182,12 @@ form .btn,.settings-links .btn{max-width:100%;white-space:normal;text-align:cent
 </div>
 
 <input type="file" id="importFile" accept=".json,.csv,text/csv,application/json" hidden />
-<script src="./appearance.js?v=2.9.41"></script>
+<script src="./appearance.js?v=2.9.42"></script>
 <script src="./navigation.js"></script>
 <script>
 (()=>{'use strict';
 const Appearance=window.SilhuettaAppearance;
-const APP_VERSION='2.9.41';
+const APP_VERSION='2.9.42';
 const STORAGE_KEY='silhueta.app.v1', VERSION=7;
 const QUICK_METRIC_PREF_KEY='silhueta.ui.quickMetric';
 const MEASUREMENT_REMINDER_TIME_KEY='silhueta.ui.measurementReminderTime';
@@ -1528,7 +1528,7 @@ function offerDeletionUndo(id,entry){clearDeletionUndo();pendingDeletion={id,ent
 function undoLastDeletion(){
  const undo=pendingDeletion;clearDeletionUndo();if(!undo||Date.now()>undo.expiresAt){toast('O prazo para desfazer terminou.');return;}
  const current=state.metricEntries[undo.id];
- if(!current?.deleted||current.updatedAt!==undo.deletedAt){toast('O registro recebeu outra alteração. A versão mais recente foi preservada.');return;}
+ if(!current?.deleted||current.updatedAt!==undo.deletedAt||metricStable(current)!==metricStable({...undo.entry,deleted:true,updatedAt:undo.deletedAt})){toast('O registro recebeu outra alteração. A versão mais recente foi preservada.');return;}
  const key='metricEntries.'+undo.id,previousClock=Number(state.meta.clock?.[key])||0;
  const clock=Math.max(Date.now(),previousClock+1,(Date.parse(current.updatedAt)||0)+1);
  state.metricEntries[undo.id]={...undo.entry,deleted:false,updatedAt:new Date(clock).toISOString()};
@@ -1856,11 +1856,51 @@ function gistStatus(message,error=false){const el=document.getElementById('gistS
 function normalizeStateData(data){data=migrateMetricHistory(stripLegacyDemo(data));return {...DEFAULT(),...data,meta:{...DEFAULT().meta,...(data.meta||{})},profile:{...DEFAULT().profile,...data.profile},macros:{...DEFAULT().macros,...data.macros},preferences:cleanPreferences(data.preferences||DEFAULT().preferences),measurements:data.measurements||{},metricEntries:data.metricEntries||{},nutritionLogs:data.nutritionLogs||{}}}
 function flattenSyncFields(data){const o={};for(const section of ['profile','macros','measurements','nutritionLogs','preferences','metricEntries']){for(const [key,value] of Object.entries(data[section]||{})){if(section==='profile'||section==='macros'||section==='preferences'||section==='metricEntries')o[section+'.'+key]=value;else if(value&&typeof value==='object')for(const [field,item] of Object.entries(value))o[section+'.'+key+'.'+field]=item;}}return o}
 function bootstrapClocks(d){d.meta={...DEFAULT().meta,...(d.meta||{})};d.meta.clock=d.meta.clock&&typeof d.meta.clock==='object'?d.meta.clock:{};const base=flattenSyncFields(DEFAULT()),fields=flattenSyncFields(d);const t=Date.parse(d.meta.updatedAt)||1;for(const [key,value] of Object.entries(fields)){if(!d.meta.clock[key]&&JSON.stringify(value)!==JSON.stringify(base[key]))d.meta.clock[key]=t;}return d}
-function syncClockDiff(before,after,clockFloor={}){bootstrapClocks(after);const a=flattenSyncFields(before),b=flattenSyncFields(after),now=Date.now();for(const key of new Set([...Object.keys(a),...Object.keys(b)])){if(JSON.stringify(a[key])!==JSON.stringify(b[key]))after.meta.clock[key]=Math.max(now,Math.max(Number(before.meta?.clock?.[key])||0,Number(after.meta.clock[key])||0)+1,Number(clockFloor[key])||0)}}
+// Each measurement has independent content, note and lifecycle revisions.
+// The old whole-record clock remains an interoperable fallback for existing backups.
+const METRIC_SYNC_GROUPS={measurement:['metric','value','date'],note:['note'],lifecycle:['deleted'],origin:['origin']};
+function metricStable(v){return v===undefined?'undefined':Array.isArray(v)?'['+v.map(metricStable).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+metricStable(v[k])).join(',')+'}':JSON.stringify(v)}
+function metricGroupValue(entry,group){return METRIC_SYNC_GROUPS[group].map(k=>k==='deleted'?entry?.deleted===true:entry?.[k]);}
+function metricFieldClocks(d,id,clock){
+ const m=d.meta?.metricFieldClock?.[id],valid=m&&m.revision===clock&&Object.keys(METRIC_SYNC_GROUPS).every(g=>Number.isSafeInteger(m.fields?.[g])&&m.fields[g]>=0&&m.fields[g]<=clock);
+ return Object.fromEntries(Object.keys(METRIC_SYNC_GROUPS).map(g=>[g,valid?m.fields[g]:clock]));
+}
+function storeMetricClocks(d,id,clock,fields){
+ if(!d.meta.metricFieldClock||typeof d.meta.metricFieldClock!=='object'||Array.isArray(d.meta.metricFieldClock))d.meta.metricFieldClock={};
+ if(!fields||Object.values(fields).every(v=>v===clock))delete d.meta.metricFieldClock[id];
+ else Object.defineProperty(d.meta.metricFieldClock,id,{value:{revision:clock,fields},enumerable:true,configurable:true,writable:true});
+}
+function mergeMetricRecord(local,remote,id,lt,rt){
+ const a=local.metricEntries[id],b=remote.metricEntries[id];
+ const choose=(x,y,lc,rc)=>lc>rc?x:lc<rc?y:metricStable(x)>=metricStable(y)?x:y;
+ if(!a||!b){const row=lt===rt?(a||b):choose(a,b,lt,rt);return {row,fields:row?metricFieldClocks(row===a?local:remote,id,Math.max(lt,rt)):null};}
+ const ac=metricFieldClocks(local,id,lt),bc=metricFieldClocks(remote,id,rt),row={...choose(a,b,lt,rt)},fields={};
+ for(const group of Object.keys(METRIC_SYNC_GROUPS)){
+  const av=metricGroupValue(a,group),bv=metricGroupValue(b,group),k=METRIC_SYNC_GROUPS[group];
+  const v=choose(av,bv,ac[group],bc[group]);fields[group]=Math.max(ac[group],bc[group]);
+  k.forEach((name,i)=>{if(v[i]===undefined)delete row[name];else if(name==='deleted'&&!v[i]){if(a.deleted===false||b.deleted===false)row.deleted=false;else delete row.deleted;}else row[name]=v[i];});
+ }
+ const date=choose(a.updatedAt,b.updatedAt,0,0);if(date!==undefined)row.updatedAt=date;
+ return {row,fields};
+}
+function syncClockDiff(before,after,clockFloor={}){
+ bootstrapClocks(before);bootstrapClocks(after);const a=flattenSyncFields(before),b=flattenSyncFields(after),now=Date.now();
+ for(const key of new Set([...Object.keys(a),...Object.keys(b)])){
+  if(metricStable(a[key])===metricStable(b[key]))continue;
+  const lc=Number(before.meta?.clock?.[key])||0,rc=Number(after.meta.clock[key])||0,next=Math.max(now,Math.max(lc,rc)+1,Number(clockFloor[key])||0);
+  after.meta.clock[key]=next;
+  if(key.startsWith('metricEntries.')){
+   const id=key.slice('metricEntries.'.length),prior=metricFieldClocks(before,id,lc);
+   const fields=Object.fromEntries(Object.keys(METRIC_SYNC_GROUPS).map(g=>[g,!a[key]||metricStable(metricGroupValue(a[key],g))!==metricStable(metricGroupValue(b[key],g))?next:prior[g]]));
+   storeMetricClocks(after,id,next,b[key]?fields:null);
+  }
+ }
+}
 function makeSyncSnapshot(){return normalizeStateData(JSON.parse(JSON.stringify(state)))}
 let lastSyncSnapshot=makeSyncSnapshot();
-function mergeSyncStates(local,remote){local=bootstrapClocks(normalizeStateData(local));remote=bootstrapClocks(normalizeStateData(remote));const lf=flattenSyncFields(local),rf=flattenSyncFields(remote),lclock=local.meta.clock||{},rclock=remote.meta.clock||{};const output=normalizeStateData(remote);output.meta.clock={};const flatKeys=new Set([...Object.keys(lf),...Object.keys(rf),...Object.keys(lclock),...Object.keys(rclock)]);let conflicts=0;
-for(const key of flatKeys){const lt=Number(lclock[key])||0,rt=Number(rclock[key])||0;let selectLocal=lt>rt;if(lt===rt){if(key in rf)selectLocal=false;else if(key in lf)selectLocal=true;}const source=selectLocal?lf:rf;const value=source[key];output.meta.clock[key]=Math.max(lt,rt);
+function mergeSyncStates(local,remote){local=bootstrapClocks(normalizeStateData(structuredClone(local)));remote=bootstrapClocks(normalizeStateData(structuredClone(remote)));const lf=flattenSyncFields(local),rf=flattenSyncFields(remote),lclock=local.meta.clock||{},rclock=remote.meta.clock||{};const output=normalizeStateData(structuredClone(remote));output.meta.clock={};output.meta.metricFieldClock={};const flatKeys=new Set([...Object.keys(lf),...Object.keys(rf),...Object.keys(lclock),...Object.keys(rclock)]);let conflicts=0;
+for(const key of flatKeys){const lt=Number(lclock[key])||0,rt=Number(rclock[key])||0;let selectLocal=lt>rt;if(lt===rt){selectLocal=metricStable(lf[key])>=metricStable(rf[key]);if(!lt&&!(key in lf))selectLocal=false;if(!lt&&!(key in rf))selectLocal=true;}const source=selectLocal?lf:rf;const value=source[key];output.meta.clock[key]=Math.max(lt,rt);
+ if(key.startsWith('metricEntries.')){const id=key.slice('metricEntries.'.length),m=mergeMetricRecord(local,remote,id,lt,rt);if(m.row)Object.defineProperty(output.metricEntries,id,{value:m.row,enumerable:true,configurable:true,writable:true});else delete output.metricEntries[id];storeMetricClocks(output,id,Math.max(lt,rt),m.fields);continue;}
  const segments=key.split('.'),kind=segments.shift(),first=segments.shift();if(kind!=='profile'&&kind!=='macros'&&kind!=='measurements'&&kind!=='nutritionLogs'&&kind!=='preferences'&&kind!=='metricEntries')continue;
  if(kind==='profile'||kind==='macros'||kind==='preferences'||kind==='metricEntries'){if(value!==undefined)output[kind][first]=value;else delete output[kind][first]}
  else{const leaf=segments.join('.');if(value!==undefined){if(!output[kind][first])output[kind][first]={};output[kind][first][leaf]=value}else if(output[kind][first])delete output[kind][first][leaf]}
@@ -1868,7 +1908,7 @@ for(const key of flatKeys){const lt=Number(lclock[key])||0,rt=Number(rclock[key]
 }
 for(const section of ['measurements','nutritionLogs'])for(const [week,entry] of Object.entries(output[section]))if(entry&&typeof entry==='object'&&!Object.keys(entry).length)delete output[section][week];
 output.meta.updatedAt=new Date(Math.max(Date.parse(local.meta.updatedAt)||0,Date.parse(remote.meta.updatedAt)||0)).toISOString();output.meta.lastSyncAt=nowStamp();return {data:output,conflicts}}
-function syncComparable(d){return JSON.stringify({fields:Object.entries(flattenSyncFields(d)).sort((a,b)=>a[0].localeCompare(b[0])),clock:Object.entries(d.meta?.clock||{}).sort((a,b)=>a[0].localeCompare(b[0]))})}
+function syncComparable(d){return metricStable({fields:flattenSyncFields(d),clock:d.meta?.clock||{},metricFieldClock:d.meta?.metricFieldClock||{}})}
 function commitSyncState(data){const previous=state;state=normalizeStateData(data);if(!persist({keepSync:true,preserveTimestamp:true,suppressSync:true})){state=previous;lastSyncSnapshot=makeSyncSnapshot();throw Error('Não foi possível confirmar a gravação local. Os dados anteriores foram mantidos.');}lastSyncSnapshot=makeSyncSnapshot();render();}
 function hasTokenSaved(){return !!(localRead(TOKEN_KEY)||gistSessionToken)}
 function showSync(){if(!document.getElementById('syncModal').hidden)return;document.getElementById('syncModal').hidden=false;document.body.classList.add('sync-open');const token=localRead(TOKEN_KEY),input=document.getElementById('gistToken');input.value='';document.getElementById('gistOriginal').value='';input.placeholder=token?'Token já conectado neste dispositivo':'Cole seu token clássico aqui';document.getElementById('gistRemember').checked=true;document.getElementById('syncConnectArea').hidden=hasTokenSaved()&&syncStateKind!=='error';document.getElementById('syncMainButton').textContent=hasTokenSaved()?'Sincronizar agora':'Conectar e sincronizar';if(gistBusy)setSyncState('Conferindo nuvem…','progress');else if(!['error','dirty'].includes(syncStateKind)){if(syncVerifiedAt)setSyncState('Nuvem verificada neste aparelho','ok');else if(hasTokenSaved())setSyncState('Aguardando confirmação da nuvem','ready');else setSyncState('Não conectado');}updateLastSyncConfirmation();document.querySelector('#syncModal .sync-close')?.focus({preventScroll:true});}

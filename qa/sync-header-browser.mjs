@@ -27,6 +27,32 @@ try{
   await context.close();
  }
 
+ // Two isolated logical replicas, using the real app functions and AES-GCM.
+ {
+  const context=await browser.newContext({serviceWorkers:'block'}),page=await context.newPage();
+  await context.route('**/*',route=>route.request().url().startsWith(origin)||route.request().url().startsWith('data:')?route.continue():route.abort());
+  await page.goto(origin,{waitUntil:'domcontentloaded'});
+  const result=await page.evaluate(async()=>{
+   const base=DEFAULT();base.metricEntries.m_test={metric:'weight',value:75,date:'2026-12-01',note:'Original',updatedAt:'2026-12-01T12:00:00Z'};
+   bootstrapClocks(base);
+   const a=structuredClone(base),b=structuredClone(base);
+   a.metricEntries.m_test.value=76;b.metricEntries.m_test.note='S24';
+   syncClockDiff(structuredClone(base),a);syncClockDiff(structuredClone(base),b);
+   const merged=mergeSyncStates(structuredClone(a),structuredClone(b)).data;
+   const reverse=mergeSyncStates(structuredClone(b),structuredClone(a)).data;
+   const sealed=await sealState('fixture-token-silhuetta',merged);
+   const restored=await unsealState(JSON.stringify(sealed),'fixture-token-silhuetta');
+   const removed=structuredClone(base);removed.metricEntries.m_test.deleted=true;syncClockDiff(structuredClone(base),removed);
+   const deletion=mergeSyncStates(structuredClone(removed),structuredClone(b)).data;
+   const undo=structuredClone(removed);undo.metricEntries.m_test.deleted=false;syncClockDiff(structuredClone(removed),undo);
+   const restoredDeletion=mergeSyncStates(structuredClone(undo),structuredClone(b)).data;
+   return {value:merged.metricEntries.m_test.value,note:merged.metricEntries.m_test.note,converged:syncComparable(merged)===syncComparable(reverse),roundTrip:syncComparable(merged)===syncComparable(restored),deleted:deletion.metricEntries.m_test.deleted,deletionNote:deletion.metricEntries.m_test.note,undo:restoredDeletion.metricEntries.m_test.deleted,undoNote:restoredDeletion.metricEntries.m_test.note};
+  });
+  assert.deepEqual(result,{value:76,note:'S24',converged:true,roundTrip:true,deleted:true,deletionNote:'S24',undo:false,undoNote:'S24'});
+  console.log('PASS: concurrent measurement and note, deletion, explicit undo, AES-GCM and deterministic convergence');
+  await context.close();
+ }
+
  for(const width of [1440,768,360,320]){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'no-preference',serviceWorkers:'block'});
   await context.route('**/*',route=>route.request().url().startsWith(origin)||route.request().url().startsWith('data:')?route.continue():route.abort());
