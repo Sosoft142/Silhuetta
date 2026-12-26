@@ -114,6 +114,7 @@ try{
 
  await check('Saved palette and color controls work offline after reload',async()=>{
   await page.locator('[data-view="settings"]').first().click();
+    await page.locator('.suite-category[data-suite-category="appearance"] > summary').click();
   await page.locator('#appearancePreset').selectOption('teal');
   try{
    await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await readyApp(page);
