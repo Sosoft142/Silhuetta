@@ -2148,11 +2148,12 @@ function reset(){
  if(gistBusy){alert('Aguarde a sincronização terminar antes de reiniciar.');return}
  if(!confirm('Reiniciar apenas este aparelho? Seus dados locais serão apagados. O backup do GitHub Gist será preservado. Exporte um JSON antes de continuar.'))return;
  if(!confirm('Confirmar: apagar os registros deste aparelho e desconectar da sincronização?'))return;
+ if(!prepareRecovery())return;
  // Do not propagate an empty state to the Gist. Reconnecting later restores the cloud copy.
  clearTimeout(syncDebounce);syncPending=false;
  localRemove(TOKEN_KEY);cloudKey.clear();gistSessionToken='';syncVerifiedAt=0;clearLastSyncConfirmation();clearDeletionUndo();localRemove(QUICK_METRIC_PREF_KEY);localRemove(MEASUREMENT_REMINDER_TIME_KEY);
  state=DEFAULT();ui.favoritesOpen=false;ui.quickMetric='weight';ui.editEntryId=null;ui.measureSection='register';ui.historyFilter='all';ui.historyPage=0;ui.nutWeek=0;
- if(!prepareRecovery()||!persist({keepSync:true,suppressSync:true}))return;
+ if(!persist({keepSync:true,suppressSync:true}))return;
  setSyncState('Não conectado');toast('Aparelho reiniciado. O backup na nuvem não foi apagado.');setView('dashboard');
 }
 document.addEventListener('click',e=>{const summary=e.target.closest('summary'),panel=summary?.parentElement;if(panel?.dataset.historyLayer){e.preventDefault();if(panel.open&&appNavigation.layer===panel.dataset.historyLayer)appNavigation.close();else if(panel.open)panel.open=false;else{appNavigation.remember();const screen=captureNavigationScreen();screen.openDetails=[...new Set([...screen.openDetails,panel.id])];appNavigation.open(panel.dataset.historyLayer,screen);}return;}const el=e.target.closest('[data-action]');if(!el)return;appNavigation.remember();const act=el.dataset.action;
