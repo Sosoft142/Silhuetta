@@ -636,7 +636,7 @@ try{
   await go(page,'nutrition');const text=await page.locator('.week-context').innerText();assert(text.includes('ainda não tem datas')&&text.includes('mesmo sem essa data'),'Undated period is unexplained');
   assert(!(await page.locator('#main').innerText()).includes('Semana 0'),'Week zero remains visible');
   assert(!(await page.locator('.nutrition-reference').innerText()).includes('seu perfil'),'Obsolete profile reference remains');
-  await page.locator('.week-context [data-view="settings"]').click();assert(await page.locator('#startDate').isVisible(),'Date shortcut did not reach settings');
+  await page.locator('.week-context [data-view="settings"]').click();await page.locator('#startDate').waitFor({state:'visible',timeout:5000});assert(await page.locator('#startDate').isVisible(),'Date shortcut did not reach settings');
  });
  await run('Usability: weekly calendar handles year boundaries',async({page})=>{
   await go(page,'nutrition');await page.locator('#nutWeekPicker').selectOption('0');assert((await page.locator('.week-context').innerText()).includes('29/12/2026 a 04/01/2027'),'Year boundary changed the 7-day period');

@@ -243,6 +243,13 @@ try{
   assert(await page.locator('.suite-version').isVisible());assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await photo(page,width+'-settings-standardized');return{categories:await page.locator('.suite-category').count()};
  },{width});
+ await run('Nutrition shortcut opens the project date category',async({page})=>{
+  await page.evaluate(()=>{const key='silhueta.app.v1',s=JSON.parse(localStorage.getItem(key));s.profile.startDate='';localStorage.setItem(key,JSON.stringify(s));});
+  await page.reload();await page.locator('#main h1').waitFor();await go(page,'nutrition');
+  await page.locator('.week-context [data-settings-category="project"]').click();
+  await waitRoute(page,'settings');await page.locator('#startDate').waitFor({state:'visible',timeout:5000});
+  assert(await page.locator('.suite-category[data-suite-category="project"]').evaluate(el=>el.open));
+ },{width:390,count:0});
 }finally{
  const report={version:candidate.match(/const APP_VERSION='([^']+)'/)[1],browser:browser.version(),total:results.length,passed:results.filter(x=>x.status==='pass').length,failed:results.filter(x=>x.status==='fail').length,runtimeErrors,results};await writeFile(path.join(output,'report.json'),JSON.stringify(report,null,2));console.log('SILHUETA_NAV_AUDIT_JSON '+JSON.stringify(report));
  for(const shot of shots){console.log('SILHUETA_IMAGE_BEGIN '+shot.name);const data=shot.bytes.toString('base64');for(let i=0;i<data.length;i+=9000)console.log('SILHUETA_IMAGE_CHUNK '+data.slice(i,i+9000));console.log('SILHUETA_IMAGE_END '+shot.name);}
