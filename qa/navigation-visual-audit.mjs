@@ -32,7 +32,7 @@ async function setup({width=390,variant='Silhueta',reducedMotion='reduce',standa
  return {context,page,policy,dialogs,errors};
 }
 async function run(name,fn,options={}){console.log('SILHUETA_NAV_START '+name);let opened;try{opened=await setup(options);const detail=await fn(opened);assert.deepEqual(opened.errors,[]);results.push({name,status:'pass',...detail});}catch(error){results.push({name,status:'fail',error:error.message});if(opened)await photo(opened.page,'failure-'+name.replace(/[^a-z0-9]/gi,'-').slice(0,80)).catch(()=>{});}finally{if(opened){runtimeErrors.push(...opened.errors.map(message=>({name,message})));await opened.context.close();}console.log('SILHUETA_NAV_CHECK '+JSON.stringify(results.at(-1)));}}
-async function go(page,view){let button=page.locator('[data-action="go"][data-view="'+view+'"]:visible').first();if(!await button.count()){await page.locator('#mobileMenuButton').click();button=page.locator('#mobileDrawer [data-view="'+view+'"]:visible').first();}await button.click();await page.waitForFunction(view=>document.querySelector('[data-action="go"][data-view="'+view+'"][aria-current="page"]'),view);await page.waitForFunction(()=>history.state?.layer===null);}
+async function go(page,view){let button=page.locator('[data-action="go"][data-view="'+view+'"]:visible').first();if(!await button.count()){await page.locator('#mobileMenuButton').click();button=page.locator('#mobileDrawer [data-view="'+view+'"]:visible').first();}await button.click();await page.waitForFunction(view=>document.querySelector('[data-action="go"][data-view="'+view+'"][aria-current="page"]'),view);await page.waitForFunction(()=>history.state?.layer===null);if(view==='settings'){for(const el of await page.locator('.suite-category').all())if(!await el.evaluate(n=>n.open))await el.locator(':scope > summary').click();}}
 async function travel(page,delta){await page.evaluate(delta=>new Promise(resolve=>{addEventListener('popstate',()=>resolve(),{once:true});history.go(delta);}),delta);}
 async function route(page){return page.evaluate(()=>history.state);}
 async function state(page){return page.evaluate(()=>JSON.parse(localStorage.getItem('silhueta.app.v1')));}
@@ -234,6 +234,22 @@ try{
   const bounds=await page.locator('.sync-dialog').evaluate(el=>{const r=el.getBoundingClientRect();return{left:r.left,right:r.right,height:r.height,scroll:el.scrollHeight,client:el.clientHeight,width:el.clientWidth,scrollWidth:el.scrollWidth,page:document.documentElement.scrollWidth};});assert(bounds.left>=0&&bounds.right<=width+1&&bounds.page<=width+1&&bounds.scrollWidth<=bounds.width+2,'Enlarged dialog is clipped: '+JSON.stringify(bounds));assert(bounds.height<=844,'Dialog cannot scroll within the viewport');
   const last=page.locator('.sync-footer button').last(),first=page.locator('.sync-close');await last.focus();await page.keyboard.press('Tab');assert(await first.evaluate(el=>document.activeElement===el));await page.keyboard.press('Shift+Tab');assert(await last.evaluate(el=>document.activeElement===el));if(width===320){await page.locator('.sync-dialog').evaluate(el=>el.scrollTo({top:0,behavior:'instant'}));await photo(page,'320-sync-expanded-text');}await page.keyboard.press('Escape');await waitRoute(page,'dashboard');assert(await page.locator('#syncModal').isHidden());return{bounds};
  },{width});
+ for(const width of [320,390,1440])await run('Settings categories and backup '+width+'px',async({page})=>{
+  await go(page,'settings');
+  const appearance=page.locator('.suite-category[data-suite-category="appearance"]'),sync=page.locator('.suite-category[data-suite-category="sync"]');
+  await appearance.locator(':scope > summary').click();assert(!(await appearance.evaluate(el=>el.open)));
+  await appearance.locator(':scope > summary').click();assert(await appearance.locator('#appearancePreset').isVisible());
+  assert(await sync.locator('[data-suite-sync-label]').isVisible());assert(await sync.locator('[data-action="exportJSON"]').isVisible());assert(await sync.locator('[data-action="import"]').isVisible());
+  assert(await page.locator('.suite-version').isVisible());assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await photo(page,width+'-settings-standardized');return{categories:await page.locator('.suite-category').count()};
+ },{width});
+ await run('Nutrition shortcut opens the project date category',async({page})=>{
+  await page.evaluate(()=>{const key='silhueta.app.v1',s=JSON.parse(localStorage.getItem(key));s.profile.startDate='';localStorage.setItem(key,JSON.stringify(s));});
+  await page.reload();await page.locator('#main h1').waitFor();await go(page,'nutrition');
+  await page.locator('.week-context [data-settings-category="project"]').click();
+  await waitRoute(page,'settings');await page.locator('#startDate').waitFor({state:'visible',timeout:5000});
+  assert(await page.locator('.suite-category[data-suite-category="project"]').evaluate(el=>el.open));
+ },{width:390,count:0});
 }finally{
  const report={version:candidate.match(/const APP_VERSION='([^']+)'/)[1],browser:browser.version(),total:results.length,passed:results.filter(x=>x.status==='pass').length,failed:results.filter(x=>x.status==='fail').length,runtimeErrors,results};await writeFile(path.join(output,'report.json'),JSON.stringify(report,null,2));console.log('SILHUETA_NAV_AUDIT_JSON '+JSON.stringify(report));
  for(const shot of shots){console.log('SILHUETA_IMAGE_BEGIN '+shot.name);const data=shot.bytes.toString('base64');for(let i=0;i<data.length;i+=9000)console.log('SILHUETA_IMAGE_CHUNK '+data.slice(i,i+9000));console.log('SILHUETA_IMAGE_END '+shot.name);}

@@ -27,7 +27,7 @@ async function openPage(width=390,seed=emptyState(),acceptDialogs=false,options=
 // Native details transitions are not consistently exposed by getAnimations().
 // Allow their 160 ms budget plus two frames; this wait belongs only to QA.
 async function settleMotion(page){await page.waitForTimeout(200);}
-async function go(page,view){let link=page.locator('[data-action="go"][data-view="'+view+'"]:visible').first();if(!(await link.count())){await page.locator('[data-action="openDrawer"]:visible').first().click();link=page.locator('#mobileDrawer [data-view="'+view+'"]:visible').first();}await link.click();await settleMotion(page);}
+async function go(page,view){let link=page.locator('[data-action="go"][data-view="'+view+'"]:visible').first();if(!(await link.count())){await page.locator('[data-action="openDrawer"]:visible').first().click();link=page.locator('#mobileDrawer [data-view="'+view+'"]:visible').first();}await link.click();await settleMotion(page);if(view==='settings'){for(const el of await page.locator('.suite-category').all())if(!await el.evaluate(n=>n.open))await el.locator(':scope > summary').click();}}
 async function openDashboardCustomization(page){if(await page.locator('#customizeDashboardButton').getAttribute('aria-expanded')!=='true'){await page.locator('#customizeDashboardButton').click();await settleMotion(page);}}
 async function showHistory(page){const tab=page.locator('#measureHistoryTab');if(await tab.count()&&await tab.getAttribute('aria-selected')!=='true'){await tab.click();await settleMotion(page);}}
 async function showRegistration(page){const tab=page.locator('#measureRegisterTab');if(await tab.count()&&await tab.getAttribute('aria-selected')!=='true'){await tab.click();await settleMotion(page);}}
@@ -636,7 +636,7 @@ try{
   await go(page,'nutrition');const text=await page.locator('.week-context').innerText();assert(text.includes('ainda não tem datas')&&text.includes('mesmo sem essa data'),'Undated period is unexplained');
   assert(!(await page.locator('#main').innerText()).includes('Semana 0'),'Week zero remains visible');
   assert(!(await page.locator('.nutrition-reference').innerText()).includes('seu perfil'),'Obsolete profile reference remains');
-  await page.locator('.week-context [data-view="settings"]').click();assert(await page.locator('#startDate').isVisible(),'Date shortcut did not reach settings');
+  await page.locator('.week-context [data-view="settings"]').click();await page.locator('#startDate').waitFor({state:'visible',timeout:5000});assert(await page.locator('#startDate').isVisible(),'Date shortcut did not reach settings');
  });
  await run('Usability: weekly calendar handles year boundaries',async({page})=>{
   await go(page,'nutrition');await page.locator('#nutWeekPicker').selectOption('0');assert((await page.locator('.week-context').innerText()).includes('29/12/2026 a 04/01/2027'),'Year boundary changed the 7-day period');
