@@ -1,10 +1,10 @@
-const VERSION='silhueta-app-v2.9.40';
+const VERSION='silhueta-app-v2.9.41';
 const CACHE_PREFIX='silhueta-app-v';
-const CORE=['./index.html','./suite-ui.css','./suite-ui.js','./navigation.js','./appearance.js?v=2.9.40','./appearance.css?v=2.9.40','./manifest.webmanifest','./icons/brand-mark.svg','./icons/icon.svg','./icons/apple-touch-icon-v21.png','./icons/icon-192-v21.png','./icons/icon-512-v21.png','./icons/icon-maskable-512-v21.png'];
+const CORE=['./index.html','./suite-ui.css','./suite-ui.js','./navigation.js','./appearance.js?v=2.9.41','./appearance.css?v=2.9.41','./manifest.webmanifest','./icons/brand-mark.svg','./icons/icon.svg','./icons/apple-touch-icon-v21.png','./icons/icon-192-v21.png','./icons/icon-512-v21.png','./icons/icon-maskable-512-v21.png'];
 const APP_SCOPE=new URL(self.registration.scope);
 const MANIFEST_URL=new URL('./manifest.webmanifest',APP_SCOPE).href;
 const INDEX_URL=new URL('./index.html',APP_SCOPE);
-self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting())));
+self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(cache=>cache.addAll(CORE.map(path=>new Request(new URL(path,APP_SCOPE).href,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith(CACHE_PREFIX)&&key!==VERSION).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 async function networkFirst(request,cacheKey,fetchOptions){
   const cache=await caches.open(VERSION);
