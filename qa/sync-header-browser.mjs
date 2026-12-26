@@ -31,8 +31,17 @@ try{
  {
   const context=await browser.newContext({serviceWorkers:'block'}),page=await context.newPage();
   await context.route('**/*',route=>route.request().url().startsWith(origin)||route.request().url().startsWith('data:')?route.continue():route.abort());
+  // Expose closure functions only in this synthetic test response, never in production.
+  await page.route(origin+'/',async route=>{
+   const html=await readFile(resolve(root,'index.html'),'utf8');
+   const marker='function commitSyncState(data)';
+   assert.ok(html.includes(marker));
+   const instrumented=html.replace(marker,'window.__metricQA={DEFAULT,bootstrapClocks,syncClockDiff,mergeSyncStates,syncComparable,sealState,unsealState};\n'+marker);
+   return route.fulfill({contentType:'text/html; charset=utf-8',body:instrumented});
+  });
   await page.goto(origin,{waitUntil:'domcontentloaded'});
   const result=await page.evaluate(async()=>{
+   const {DEFAULT,bootstrapClocks,syncClockDiff,mergeSyncStates,syncComparable,sealState,unsealState}=window.__metricQA;
    const base=DEFAULT();base.metricEntries.m_test={metric:'weight',value:75,date:'2026-12-01',note:'Original',updatedAt:'2026-12-01T12:00:00Z'};
    bootstrapClocks(base);
    const a=structuredClone(base),b=structuredClone(base);
